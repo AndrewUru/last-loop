@@ -2,12 +2,11 @@
 // API keys stay on the server and never reach the browser. Without a key
 // every route answers
 // { enabled: false } and the game falls back to its built-in lines.
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { createRequestGuard, readJson, sendJson } from "./http.js";
 
-const MODEL = "claude-opus-5-5";
-// Refused requests are retried on another model inside the same call.
-const FALLBACK = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
+// Small and fast: one server key pays for every player, and radio calls cannot wait.
+const MODEL = "gpt-6-luna";
 
 const GAME_CONTEXT = `Last Loop es un juego 2D de cohetes en español. El jugador pilota cohetes
 históricos (Soyuz, Saturno V, Transbordador, Energía, Ariane 5, Falcon 9, Electron,
@@ -44,57 +43,48 @@ concretos (separar etapas a tiempo, girar pronto hacia la derecha, soltar el mot
 llegar a 6 km/s). Sin markdown.`,
 };
 
-// Per route: how hard to think and how long the reply may be.
+// Per route: how hard to think and how long the reply may be. Reasoning counts
+// towards the limit. Radio calls do not reason: the game waits 4.5 s for them.
 const SETTINGS = {
-  comms: { effort: "low", max_tokens: 1500 },
-  briefing: { effort: "low", max_tokens: 2000 },
-  debrief: { effort: "medium", max_tokens: 3000 },
-  engineer: { effort: "medium", max_tokens: 3000 },
+  comms: { effort: "none", maxTokens: 300 },
+  briefing: { effort: "low", maxTokens: 1500 },
+  debrief: { effort: "low", maxTokens: 2000 },
+  engineer: { effort: "low", maxTokens: 2000 },
 };
 
 let client = null;
 function getClient() {
-  if (!client && process.env.ANTHROPIC_API_KEY) {
-    client = new Anthropic({ timeout: 20_000, maxRetries: 0 });
+  if (!client && isAiEnabled()) {
+    client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 20_000, maxRetries: 0 });
   }
   return client;
 }
 
 export function isAiEnabled() {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return Boolean(process.env.OPENAI_API_KEY);
 }
 
-// messages: Anthropic message params (user/assistant turns).
-async function ask(route, messages) {
+// input: Responses API messages (user/assistant turns).
+async function ask(route, input) {
   if (!isAiEnabled()) return { enabled: false };
-  const anthropic = getClient();
-  if (!anthropic) {
-    return { enabled: false };
-  }
-  const { effort, max_tokens } = SETTINGS[route];
-  const response = await anthropic.beta.messages.create({
+  const { effort, maxTokens } = SETTINGS[route];
+  const response = await getClient().responses.create({
     model: MODEL,
-    max_tokens,
-    system: PROMPTS[route],
-    output_config: { effort },
-    messages,
-    ...FALLBACK,
+    instructions: PROMPTS[route],
+    input,
+    reasoning: { effort },
+    max_output_tokens: maxTokens,
+    store: false,
   });
-  if (response.stop_reason === "refusal") {
-    return { enabled: true, text: "" };
-  }
-  const text = response.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("")
-    .trim();
-  return { enabled: true, text };
+  // A line cut short is worse on the radio than the game's own.
+  if (response.status !== "completed") return { enabled: true, text: "" };
+  return { enabled: true, text: response.output_text.trim() };
 }
 
 const asJson = (value) => JSON.stringify(value, null, 1);
 
 export const aiRoutes = {
-  status: async () => ({ enabled: isAiEnabled(), provider: "anthropic", model: MODEL }),
+  status: async () => ({ enabled: isAiEnabled(), provider: "openai", model: MODEL }),
   comms: async ({ event, telemetry }) =>
     ask("comms", [{ role: "user", content: `Evento: ${event}\nTelemetría:\n${asJson(telemetry)}` }]),
   briefing: async ({ rocket, mission, news }) =>
@@ -154,11 +144,13 @@ export function aiMiddleware({ routes = aiRoutes, guard = createRequestGuard() }
     try {
       send(200, await handler(body));
     } catch (error) {
-      if (error instanceof Anthropic.AuthenticationError) {
+      // Only the status and code: provider messages may contain private details.
+      console.error("[ai]", match[1], error?.status ?? error?.name, error?.code ?? "");
+      if (error instanceof OpenAI.AuthenticationError) {
         send(200, { enabled: false, error: "Clave de API no válida" });
-      } else if (error instanceof Anthropic.RateLimitError) {
+      } else if (error instanceof OpenAI.RateLimitError) {
         send(200, { enabled: true, text: "", error: "Límite de peticiones; reintenta luego" });
-      } else if (error instanceof Anthropic.APIError) {
+      } else if (error instanceof OpenAI.APIError && error.status) {
         send(200, { enabled: true, text: "", error: `Error de la API (${error.status})` });
       } else {
         send(200, { enabled: true, text: "", error: "Sin conexión con la IA" });

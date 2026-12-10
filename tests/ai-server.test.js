@@ -101,33 +101,42 @@ test("public generation limits recover and cannot be bypassed with forwarding he
   assert.equal((await request("2.2.2.2")).status, 200);
 });
 
-test("Anthropic receives the server key and telemetry and returns radio text", async t => {
-  env(t, { ANTHROPIC_API_KEY: "test-server-secret" });
-  let called = false;
+test("OpenAI receives the server key and telemetry and returns radio text", async t => {
+  env(t, { OPENAI_API_KEY: "test-server-secret", OPENAI_BASE_URL: undefined });
+  let status = "completed";
+  let calls = 0;
   t.mock.method(globalThis, "fetch", async (input, init) => {
-    called = true;
-    assert.match(String(input), /^https:\/\/api\.anthropic\.com\/v1\/messages/);
-    assert.equal(new Headers(init.headers).get("x-api-key"), "test-server-secret");
+    calls++;
+    assert.equal(String(input), "https://api.openai.com/v1/responses");
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer test-server-secret");
     const payload = JSON.parse(init.body);
-    assert.equal(payload.model, "claude-opus-5-5");
-    assert.match(payload.messages[0].content, /liftoff/);
-    return Response.json({ type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: "  Despegue nominal.  " }] });
+    assert.equal(payload.model, "gpt-6-luna");
+    assert.equal(payload.store, false);
+    assert.match(payload.instructions, /Control de Misión/);
+    assert.match(payload.input[0].content, /liftoff/);
+    return Response.json({ id: "resp_1", object: "response", status, output: [
+      { type: "message", role: "assistant", content: [{ type: "output_text", text: "  Despegue nominal.  ", annotations: [] }] },
+    ] });
   });
-  assert.deepEqual(await aiRoutes.comms({ event: "liftoff", telemetry: { altitud_km: 1 } }), {
-    enabled: true, text: "Despegue nominal.",
-  });
-  assert.equal(called, true);
-  assert.equal(JSON.stringify(await aiRoutes.status()).includes("test-server-secret"), false);
+  const event = { event: "liftoff", telemetry: { altitud_km: 1 } };
+  assert.deepEqual(await aiRoutes.comms(event), { enabled: true, text: "Despegue nominal." });
+  // A reply cut short by the token limit is never read out.
+  status = "incomplete";
+  assert.deepEqual(await aiRoutes.comms(event), { enabled: true, text: "" });
+  assert.equal(calls, 2);
+  const report = await aiRoutes.status();
+  assert.equal(report.provider, "openai");
+  assert.equal(JSON.stringify(report).includes("test-server-secret"), false);
 });
 
 test("without a configured key, public clients receive the local fallback status", async t => {
-  env(t, { ANTHROPIC_API_KEY: undefined });
+  env(t, { OPENAI_API_KEY: undefined });
   assert.equal((await aiRoutes.status()).enabled, false);
   assert.deepEqual(await aiRoutes.comms({ event: "liftoff" }), { enabled: false });
 });
 
 test("Vercel handles parsed bodies and reports missing credentials without hanging", async t => {
-  env(t, { ANTHROPIC_API_KEY: undefined });
+  env(t, { OPENAI_API_KEY: undefined });
   const req = {
     url: "/api/ai/comms", method: "POST",
     headers: { "content-type": "application/json", host: "game.example" },
@@ -160,7 +169,7 @@ test("provider failures fall back without returning sensitive error messages", a
 });
 
 test("production serves the build and JSON API without exposing project secrets", async t => {
-  env(t, { ANTHROPIC_API_KEY: undefined });
+  env(t, { OPENAI_API_KEY: undefined });
   const root = await mkdtemp(join(tmpdir(), "last-loop-server-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, "index.html"), "<h1>Last Loop</h1>");

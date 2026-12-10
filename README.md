@@ -101,9 +101,9 @@ En el móvil se puede girar e impulsar a la vez con dos dedos.
 
 La IA de Control de Misión está disponible para cualquier jugador que acceda al servidor, sin registro ni claves personales. Genera el briefing, las comunicaciones de radio y el análisis del vuelo. Las claves se configuran una sola vez en el servidor y no se envían al navegador.
 
-Requiere **Node.js** v20 o superior.
+Requiere **Node.js** v22 o superior.
 
-Configura `ANTHROPIC_API_KEY` en `.env.local` o en las variables privadas de tu alojamiento. Se mantiene la integración existente con Claude. `.env.example` contiene las variables disponibles, sin secretos.
+Configura `OPENAI_API_KEY` en `.env.local` o en las variables privadas de tu alojamiento. El juego usa OpenAI (`gpt-6-luna`); la clave se crea en [platform.openai.com](https://platform.openai.com/api-keys). Como todas las partidas usan esa clave, fija un límite de gasto en tu cuenta de OpenAI. `.env.example` contiene las variables disponibles, sin secretos.
 
 `ELEVENLABS_API_KEY` habilita la voz opcional; sin ella se usa la voz del navegador. Si la IA falla o no hay clave, el juego conserva sus comunicaciones locales.
 
@@ -117,7 +117,7 @@ Configura `ANTHROPIC_API_KEY` en `.env.local` o en las variables privadas de tu 
 
 ### Acceso público a la IA
 
-**Vercel:** el repositorio incluye las funciones `api/ai/[route].js` y `api/tts.js`. Configura `ANTHROPIC_API_KEY` en las variables privadas del proyecto para Production (y Preview si quieres probar allí) y despliega esta versión. `vercel.json` mantiene el build Vite en `dist/` y añade las funciones Node.js; no necesitas ejecutar `npm start` en Vercel. El dominio público debe permitir visitas sin autenticación de Vercel.
+**Vercel:** el repositorio incluye las funciones `api/ai/[route].js` y `api/tts.js`. Configura `OPENAI_API_KEY` en las variables privadas del proyecto para Production (y Preview si quieres probar allí) y despliega esta versión. `vercel.json` mantiene el build Vite en `dist/` y añade las funciones Node.js; no necesitas ejecutar `npm start` en Vercel. El dominio público debe permitir visitas sin autenticación de Vercel.
 
 En un alojamiento con Node.js, configura la clave privada, ejecuta `npm ci` y `npm run build`, y usa `npm start` como comando de arranque. El servidor escucha en `0.0.0.0` y en `PORT` (3000 por defecto), y sirve tanto `dist/` como `/api/ai/*` y `/api/tts` bajo el mismo dominio. El alojamiento debe exponer ese puerto mediante su URL pública HTTPS. Comprueba `/api/ai/status`: informa de `enabled`, `provider` y `model` sin revelar la clave.
 
