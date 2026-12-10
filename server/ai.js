@@ -1,8 +1,9 @@
-// Mission Control's brain: the Claude calls behind /api/ai/*. Runs only on
-// the dev server (see vite.config.js), so the API key stays on this machine
-// and never reaches the browser. Without a key every route answers
+// Mission Control's brain, shared by development and the public server.
+// API keys stay on the server and never reach the browser. Without a key
+// every route answers
 // { enabled: false } and the game falls back to its built-in lines.
 import Anthropic from "@anthropic-ai/sdk";
+import { createRequestGuard, readJson, sendJson } from "./http.js";
 
 const MODEL = "claude-opus-5-5";
 // Refused requests are retried on another model inside the same call.
@@ -54,7 +55,7 @@ const SETTINGS = {
 let client = null;
 function getClient() {
   if (!client && process.env.ANTHROPIC_API_KEY) {
-    client = new Anthropic();
+    client = new Anthropic({ timeout: 20_000, maxRetries: 0 });
   }
   return client;
 }
@@ -65,6 +66,7 @@ export function isAiEnabled() {
 
 // messages: Anthropic message params (user/assistant turns).
 async function ask(route, messages) {
+  if (!isAiEnabled()) return { enabled: false };
   const anthropic = getClient();
   if (!anthropic) {
     return { enabled: false };
@@ -92,7 +94,7 @@ async function ask(route, messages) {
 const asJson = (value) => JSON.stringify(value, null, 1);
 
 export const aiRoutes = {
-  status: async () => ({ enabled: isAiEnabled(), model: MODEL }),
+  status: async () => ({ enabled: isAiEnabled(), provider: "anthropic", model: MODEL }),
   comms: async ({ event, telemetry }) =>
     ask("comms", [{ role: "user", content: `Evento: ${event}\nTelemetría:\n${asJson(telemetry)}` }]),
   briefing: async ({ rocket, mission, news }) =>
@@ -103,7 +105,7 @@ export const aiRoutes = {
   // history: [{ role: "user" | "assistant", content: string }], last one from the user.
   engineer: async ({ history, rocket }) => {
     const turns = (Array.isArray(history) ? history : [])
-      .filter((turn) => (turn.role === "user" || turn.role === "assistant") && typeof turn.content === "string")
+      .filter((turn) => turn && (turn.role === "user" || turn.role === "assistant") && typeof turn.content === "string")
       .slice(-12)
       .map((turn) => ({ role: turn.role, content: turn.content.slice(0, 1500) }));
     if (!turns.length || turns[0].role !== "user") {
@@ -119,47 +121,34 @@ export const aiRoutes = {
   },
 };
 
-function isLocal(req) {
-  const address = req.socket?.remoteAddress || "";
-  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
-}
-
-// Connect-style middleware for the Vite dev server.
-export function aiMiddleware() {
+// Connect-style middleware for both Vite and the production server.
+export function aiMiddleware({ routes = aiRoutes, guard = createRequestGuard() } = {}) {
   return async (req, res, next) => {
-    const match = req.url?.match(/^\/api\/ai\/([a-z]+)/);
+    const path = req.url?.split("?")[0];
+    if (!path?.startsWith("/api/ai/")) return next();
+    const match = path.match(/^\/api\/ai\/([a-z]+)$/);
     if (!match) {
-      return next();
+      return sendJson(res, 404, { error: "Ruta desconocida" });
     }
     const send = (status, body) => {
-      res.statusCode = status;
-      res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.end(JSON.stringify(body));
+      sendJson(res, status, body);
     };
-    // The dev server listens on the local network too; only this computer
-    // may spend the API credit.
-    if (!isLocal(req)) {
-      return send(403, { enabled: false, error: "Solo disponible desde este ordenador." });
-    }
-    const handler = aiRoutes[match[1]];
+    const handler = Object.hasOwn(routes, match[1]) ? routes[match[1]] : null;
     if (!handler) {
       return send(404, { error: "Ruta desconocida" });
     }
+    const method = match[1] === "status" ? "GET" : "POST";
+    if (req.method !== method) {
+      res.setHeader("Allow", method);
+      return send(405, { error: "Método no permitido" });
+    }
     let body = {};
     if (req.method === "POST") {
+      if (!guard(req, res)) return;
       try {
-        const raw = await new Promise((resolve, reject) => {
-          let data = "";
-          req.on("data", (chunk) => {
-            data += chunk;
-            if (data.length > 64_000) reject(new Error("too large"));
-          });
-          req.on("end", () => resolve(data));
-          req.on("error", reject);
-        });
-        body = raw ? JSON.parse(raw) : {};
-      } catch {
-        return send(400, { error: "JSON no válido" });
+        body = await readJson(req);
+      } catch (error) {
+        return send(error.status || 400, { error: "JSON no válido o demasiado grande" });
       }
     }
     try {

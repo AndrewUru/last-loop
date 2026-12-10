@@ -1,17 +1,19 @@
 import { defineConfig, loadEnv } from "vite";
 import { aiMiddleware } from "./server/ai.js";
 import { ttsMiddleware } from "./server/tts.js";
+import { createRequestGuard } from "./server/http.js";
+
+function installApi(server) {
+  const guard = createRequestGuard();
+  server.middlewares.use(ttsMiddleware({ guard }));
+  server.middlewares.use(aiMiddleware({ guard }));
+}
 
 export default defineConfig(({ mode }) => {
-  // ANTHROPIC_API_KEY comes from .env (never committed); without it the AI
-  // routes report themselves disabled and the game uses built-in lines.
+  // These values are server-only. Never prefix a secret with VITE_.
   const env = loadEnv(mode, process.cwd(), "");
-  if (env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_API_KEY) {
-    process.env.ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY;
-  }
-  // ELEVENLABS_API_KEY comes from .env.local (server only, never VITE_).
-  if (env.ELEVENLABS_API_KEY && !process.env.ELEVENLABS_API_KEY) {
-    process.env.ELEVENLABS_API_KEY = env.ELEVENLABS_API_KEY;
+  for (const key of ["ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY"]) {
+    if (env[key] && !process.env[key]) process.env[key] = env[key];
   }
 
   return {
@@ -32,10 +34,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       {
         name: "last-loop-ai",
-        configureServer(server) {
-          server.middlewares.use(ttsMiddleware());
-          server.middlewares.use(aiMiddleware());
-        },
+        configureServer: installApi,
+        configurePreviewServer: installApi,
       },
     ],
   };

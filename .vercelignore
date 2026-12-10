@@ -1,0 +1,10 @@
+.env
+.env.*
+art/
+docs/
+tests/
+tools/
+.agents/
+.git/
+node_modules/
+dist/

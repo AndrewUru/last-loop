@@ -1,7 +1,7 @@
 import { AiClient } from "./AiClient.js";
 
 // The voice on the radio. Each flight event becomes one short transmission:
-// written by Claude when the AI is on, otherwise picked from the built-in
+// written by the configured AI when enabled, otherwise picked from the built-in
 // lines below. Transmissions are shown as subtitles and read aloud with the
 // browser's speech synthesis (unless the game is muted).
 
@@ -49,14 +49,14 @@ export default class MissionControl {
       null;
   }
 
-  // event: a key of BUILT_IN; telemetry: what Claude gets to talk about.
+  // event: a key of BUILT_IN; telemetry: what the AI gets to talk about.
   // cooldown (s) stops the same event from repeating too often.
   report(event, telemetry, { cooldown = 6, priority = false } = {}) {
     const now = performance.now();
     if (now - (this.lastByEvent.get(event) ?? -Infinity) < cooldown * 1000) return;
     this.lastByEvent.set(event, now);
     const fallback = pick(BUILT_IN[event] || BUILT_IN.separation);
-    // Claude writes the line; if it is slow, the moment has passed, so the
+    // The AI writes the line; if it is slow, the moment has passed, so the
     // built-in line goes out instead.
     const line = Promise.race([
       AiClient.ask("comms", { event, telemetry }).then((reply) => (reply.text ? { text: reply.text, ai: true } : null)),

@@ -1,6 +1,6 @@
-// Talks to the local AI routes (server/ai.js through the Vite dev server).
+// Talks to same-origin AI routes in development and production.
 // Every call resolves, never throws: { enabled, text }. When the AI is off
-// (no key, built game, offline) enabled is false and callers use their own
+// (no server key, static-only hosting, offline) callers use their own
 // built-in text.
 
 const TIMEOUT_MS = 25000;

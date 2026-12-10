@@ -2,6 +2,9 @@ node_modules/
 dist/
 .vercel/
 
-# Local secrets (Claude API key)
+# Local server secrets
 .env
 .env.local
+.env.*
+!.env.example
+.vercel

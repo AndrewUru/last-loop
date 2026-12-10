@@ -99,9 +99,13 @@ En el móvil se puede girar e impulsar a la vez con dos dedos.
 
 ## 🚀 Instalación y uso local
 
-La IA de Control de Misión es opcional: requiere `ANTHROPIC_API_KEY` en `.env` y funciona solo en el servidor de desarrollo, desde este ordenador. El build estático y `npm run preview` utilizan las comunicaciones locales; no incluyen un servidor de IA.
+La IA de Control de Misión está disponible para cualquier jugador que acceda al servidor, sin registro ni claves personales. Genera el briefing, las comunicaciones de radio y el análisis del vuelo. Las claves se configuran una sola vez en el servidor y no se envían al navegador.
 
-Requiere **Node.js** v18 o superior.
+Requiere **Node.js** v20 o superior.
+
+Configura `ANTHROPIC_API_KEY` en `.env.local` o en las variables privadas de tu alojamiento. Se mantiene la integración existente con Claude. `.env.example` contiene las variables disponibles, sin secretos.
+
+`ELEVENLABS_API_KEY` habilita la voz opcional; sin ella se usa la voz del navegador. Si la IA falla o no hay clave, el juego conserva sus comunicaciones locales.
 
 | Acción                    | Comando           |
 | :------------------------ | :---------------- |
@@ -109,6 +113,19 @@ Requiere **Node.js** v18 o superior.
 | **Iniciar desarrollo**    | `npm run dev`     |
 | **Generar build**         | `npm run build`   |
 | **Previsualizar build**   | `npm run preview` |
+| **Servir juego e IA en producción** | `npm start` |
+
+### Acceso público a la IA
+
+**Vercel:** el repositorio incluye las funciones `api/ai/[route].js` y `api/tts.js`. Configura `ANTHROPIC_API_KEY` en las variables privadas del proyecto para Production (y Preview si quieres probar allí) y despliega esta versión. `vercel.json` mantiene el build Vite en `dist/` y añade las funciones Node.js; no necesitas ejecutar `npm start` en Vercel. El dominio público debe permitir visitas sin autenticación de Vercel.
+
+En un alojamiento con Node.js, configura la clave privada, ejecuta `npm ci` y `npm run build`, y usa `npm start` como comando de arranque. El servidor escucha en `0.0.0.0` y en `PORT` (3000 por defecto), y sirve tanto `dist/` como `/api/ai/*` y `/api/tts` bajo el mismo dominio. El alojamiento debe exponer ese puerto mediante su URL pública HTTPS. Comprueba `/api/ai/status`: informa de `enabled`, `provider` y `model` sin revelar la clave.
+
+En la red local, `npm run dev` también admite jugadores desde otros dispositivos usando la dirección de red que muestra Vite. `npm run preview -- --host 0.0.0.0` sirve el build y las mismas rutas para comprobarlo. Para publicación utiliza `npm start`.
+
+Subir únicamente `dist/` a un alojamiento estático **no habilita la IA**: hace falta ejecutar el servidor. No copies `.env` al directorio público ni uses nombres `VITE_` para las claves.
+
+Las peticiones tienen un límite de 60 por IP y 300 en total por minuto y proceso; al agotarlo, el juego usa sus respuestas locales. En el servidor Node.js, generación y voz comparten los contadores; en Vercel cada función tiene los suyos. Se limitan también el tamaño del JSON y los métodos HTTP. En Vercel se usa la IP proporcionada por su infraestructura. En otros alojamientos con proxy, configura `TRUST_PROXY_HOPS` con el número exacto de saltos de confianza para distinguir las IP; sin configurarlo, las conexiones que lleguen por el mismo proxy compartirán el límite. Con varias instancias, añade un límite compartido en el alojamiento: los contadores en memoria se reinician al reiniciar cada proceso y no constituyen un tope global de gasto.
 
 ## 📂 Estructura del proyecto
 
