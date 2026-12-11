@@ -22,7 +22,7 @@ test('a late briefing cannot transmit into a restarted flight', async t => {
   const makeControl = () => ({ closed: false, transmit: () => { transmissions++; }, report: () => { transmissions++; } });
   const scene = {
     rocketDef: ROCKETS[0], missionControl: makeControl(),
-    simulator: { state: { altitude: 0 } }, finished: false,
+    simulator: { state: { altitude: 0 } }, finished: false, getControlNames: () => ({}),
   };
   const pending = flightSceneCommsMethods.startBriefing.call(scene);
   await requestStarted.promise;

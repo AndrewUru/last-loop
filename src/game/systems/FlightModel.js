@@ -50,11 +50,11 @@ export const FLIGHT_WORLD = {
   // can rest once the rocket closes in at raiseCruise (km/s), until it slows
   // below raiseCruiseMin or overshoots raiseCruiseMax. Within raiseCapture
   // (km), with the engine off, the thrusters brake it (km/s2) onto the orbit.
-  raiseCruise: 1.4,
-  raiseCruiseMin: 0.8,
-  raiseCruiseMax: 3,
+  raiseCruise: 3,
+  raiseCruiseMin: 2.3,
+  raiseCruiseMax: 5,
   raiseCapture: 45,
-  raiseThrusters: 0.15,
+  raiseThrusters: 0.3,
   // Seconds the engines run against the hold-down clamps before liftoff.
   // Letting go of the thrust on the pad starts the count again.
   holdDownTime: 0.7,
