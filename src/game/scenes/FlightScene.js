@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { getFlightOptions, getRocket, loadSelectedRocketId } from "../data/rockets.js";
+import { trackScreen } from "../systems/Analytics.js";
 import FlightHud from "../ui/FlightHud.js";
 import FlightTouchControls from "../ui/FlightTouchControls.js";
 import { CAMERA_PAD_FILL, CAMERA_LAUNCH_RELEASE_MS, ROCKET_CELL_SIZE } from "./flight/FlightSceneConstants.js";
@@ -33,6 +34,7 @@ class FlightScene extends Phaser.Scene {
   }
 
   create() {
+    trackScreen(`/vuelo/${this.rocketDef.id}`);
     this.initializeState();
     this.createBackdrop();
     this.createWorld();

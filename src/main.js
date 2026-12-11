@@ -5,6 +5,9 @@ import FlightScene from "./game/scenes/FlightScene.js";
 import LandingScene from "./game/scenes/LandingScene.js";
 import config from "./game/config.js";
 import { installFx } from "./game/fx/Fx.js";
+import { startAnalytics } from "./game/systems/Analytics.js";
+
+startAnalytics();
 
 config.scene = [BootScene, HangarScene, FlightScene, LandingScene];
 

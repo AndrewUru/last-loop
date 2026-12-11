@@ -4,6 +4,7 @@ import {
   LANDING, LANDING_LEVELS, LANDING_MEDALS, createLandingState, getLandingLevel, getLandingTip,
   getStoppingHeight, isLevelUnlocked, predictTouchdownX, readLandingProgress, recordLanding, stepLanding,
 } from '../systems/LandingModel.js';
+import { trackScreen } from '../systems/Analytics.js';
 import FlightTouchControls from '../ui/FlightTouchControls.js';
 import { addText, formatDecimal } from '../ui/theme.js';
 
@@ -176,6 +177,7 @@ export default class LandingScene extends Phaser.Scene {
     } else {
       this.explode();
     }
+    trackScreen(`/aterrizaje/${this.level.id}/${r.success ? 'logrado' : 'fallo'}`);
     const { improved, previous, progress } = recordLanding(this.level.id, r, this.track);
     this.progress = progress;
     const tip = getLandingTip(s, this.burnStartAltitude);

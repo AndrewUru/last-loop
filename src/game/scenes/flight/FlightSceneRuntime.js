@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { getFuelPercent } from "../../systems/FlightPredictor.js";
 import { shockwave, sparkles } from "../../fx/Fx.js";
+import { getFlightOutcomePath, trackScreen } from "../../systems/Analytics.js";
 import MissionSystem from "../../systems/MissionSystem.js";
 import { FLIGHT_PHASES, FLIGHT_WORLD } from "../../systems/FlightSimulator.js";
 import {
@@ -160,6 +161,7 @@ export const flightSceneRuntimeMethods = {
       time,
       ...this.getMissionCounters(),
     });
+    trackScreen(getFlightOutcomePath(this.rocketDef.id, challenge));
 
     if (state.failure === FLIGHT_PHASES.CRASHED) {
       this.createExplosion();

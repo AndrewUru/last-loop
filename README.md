@@ -127,6 +127,15 @@ Subir únicamente `dist/` a un alojamiento estático **no habilita la IA**: hace
 
 Las peticiones tienen un límite de 60 por IP y 300 en total por minuto y proceso; al agotarlo, el juego usa sus respuestas locales. En el servidor Node.js, generación y voz comparten los contadores; en Vercel cada función tiene los suyos. Se limitan también el tamaño del JSON y los métodos HTTP. En Vercel se usa la IP proporcionada por su infraestructura. En otros alojamientos con proxy, configura `TRUST_PROXY_HOPS` con el número exacto de saltos de confianza para distinguir las IP; sin configurarlo, las conexiones que lleguen por el mismo proxy compartirán el límite. Con varias instancias, añade un límite compartido en el alojamiento: los contadores en memoria se reinician al reiniciar cada proceso y no constituyen un tope global de gasto.
 
+### Estadísticas de uso
+
+El juego publicado cuenta visitas con Vercel Web Analytics, de forma anónima y sin cookies (hay que activarlo en el proyecto). Cada pantalla aparece como una página:
+
+- `/vuelo/<cohete>`: empieza un vuelo. `/vuelo/<cohete>/fallo`, `/orbita` o `/estrella`: cómo terminó. Los que no tienen final se abandonaron.
+- `/aterrizaje/<nivel>/logrado` o `/fallo`: cada intento de aterrizaje.
+
+En desarrollo y en la red local no se envía nada.
+
 ## 📂 Estructura del proyecto
 
 ```text
