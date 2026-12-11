@@ -133,7 +133,7 @@ export default class FlightPhaseController {
     // Out of fuel means every attached stage is dry; an empty stage with a
     // full one above it only needs separating.
     const fuelLeft = state.totalFuel ?? state.fuelRemaining;
-    if (state.launched && fuelLeft <= 0.01 && !state.orbitWindow) {
+    if (state.launched && fuelLeft <= 0.01 && !state.orbitWindow && !this.isCoastingIn(state, goal, world)) {
       state.outOfFuelTime += dt;
       const inOrbit = state.missionPhase > 0;
       if (state.outOfFuelTime > world.outOfFuelGraceTime && (inOrbit || verticalSpeed < 0)) {
@@ -175,6 +175,15 @@ export default class FlightPhaseController {
         ? FLIGHT_PHASES.ASCENT
         : FLIGHT_PHASES.ORBIT_PUSH,
     );
+  }
+
+  // Heading for the high orbit at a good pace needs no more fuel: the thrusters
+  // take care of the arrival.
+  isCoastingIn(state, goal, world) {
+    if (goal.type !== "raise") return false;
+    if (Math.abs(state.horizontalVelocity) < world.orbitTargetHorizontalSpeed * world.orbitSpeedRatio) return false;
+    const distance = goal.altitude - state.altitude;
+    return Math.abs(distance) <= world.raiseCapture || state.verticalVelocity * Math.sign(distance) > 0.15;
   }
 
   getFlightPhaseFor(goal) {

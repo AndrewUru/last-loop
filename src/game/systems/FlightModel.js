@@ -44,8 +44,17 @@ export const FLIGHT_WORLD = {
   missionTimeout: 600,
   // Raising the orbit: how close to the target altitude (km) and how still
   // (km/s of climb) the rocket must be to lock it.
-  raiseTolerance: 12,
-  raiseMaxClimb: 0.12,
+  raiseTolerance: 15,
+  raiseMaxClimb: 0.4,
+  // The pilot only has to push towards the high orbit and let go: the engine
+  // can rest once the rocket closes in at raiseCruise (km/s), until it slows
+  // below raiseCruiseMin or overshoots raiseCruiseMax. Within raiseCapture
+  // (km), with the engine off, the thrusters brake it (km/s2) onto the orbit.
+  raiseCruise: 1.4,
+  raiseCruiseMin: 0.8,
+  raiseCruiseMax: 3,
+  raiseCapture: 45,
+  raiseThrusters: 0.15,
   // Seconds the engines run against the hold-down clamps before liftoff.
   // Letting go of the thrust on the pad starts the count again.
   holdDownTime: 0.7,
@@ -267,19 +276,27 @@ export default class FlightModel {
   }
 
   // After orbit: steer the thrust towards the velocity change the phase needs.
-  // raise: climb (or sink) to the target altitude and stop there, keeping
-  // orbital speed. escape: speed up prograde. When nothing is needed the
-  // pilot is told to coast (phaseCoast).
+  // raise: head for the target altitude, keeping orbital speed; the thrusters
+  // do the stopping. escape: speed up prograde. When nothing is needed the
+  // pilot is told to coast (phaseCoast). The burn starts and ends at different
+  // speeds, so the instruction never flickers.
   getPhaseGuidance(state) {
     const phase = this.phases[state.missionPhase];
     const orbitSpeed = FLIGHT_WORLD.orbitTargetHorizontalSpeed;
-    let ex = Math.max(0, orbitSpeed * 1.01 - Math.abs(state.horizontalVelocity));
+    const lateral = Math.abs(state.horizontalVelocity);
+    let ex = Math.max(0, orbitSpeed * 1.01 - lateral);
     let ey = 0;
     if (phase.type === "raise") {
-      // Climb as fast as can still be stopped at the target, then hold it.
+      if (state.phaseCoast && lateral >= orbitSpeed * 0.985) ex = 0;
       const distance = phase.altitude - state.altitude;
-      const desired = Math.sign(distance) * Math.min(1.6, Math.sqrt(2 * 0.05 * Math.abs(distance)));
-      ey = desired - state.verticalVelocity;
+      if (Math.abs(distance) > FLIGHT_WORLD.raiseCapture) {
+        const towards = Math.sign(distance);
+        const closing = state.verticalVelocity * towards;
+        const { raiseCruise, raiseCruiseMin, raiseCruiseMax } = FLIGHT_WORLD;
+        if (closing < (state.phaseCoast ? raiseCruiseMin : raiseCruise) || closing > raiseCruiseMax) {
+          ey = (raiseCruise * 1.15 - closing) * towards;
+        }
+      }
     } else if (phase.type === "escape") {
       ex = Math.max(0, phase.speed * 1.02 - Math.abs(state.horizontalVelocity));
     }
@@ -436,6 +453,7 @@ export default class FlightModel {
 
     state.horizontalVelocity += (thrust.x - drag.x) * dt;
     state.verticalVelocity += (thrust.y - gravity - drag.y) * dt;
+    this.applyRaiseThrusters(state, dt);
     state.downrange += state.horizontalVelocity * dt;
     state.altitude = Math.max(0, state.altitude + state.verticalVelocity * dt);
     state.atmosphereDensity = clamp(1 - state.altitude / FLIGHT_WORLD.atmosphereHeight, 0, 1);
@@ -448,6 +466,21 @@ export default class FlightModel {
     this.updateReentryHeat(state, dt);
 
     return this.syncDerivedState(state);
+  }
+
+  // Near the high orbit, with the engine off and orbital speed, small thrusters
+  // settle the rocket on it.
+  applyRaiseThrusters(state, dt) {
+    const world = FLIGHT_WORLD;
+    const phase = this.phases[state.missionPhase];
+    if (phase.type !== "raise" || state.throttle > 0) return;
+    if (Math.abs(state.horizontalVelocity) < world.orbitTargetHorizontalSpeed * world.orbitSpeedRatio) return;
+    const distance = phase.altitude - state.altitude;
+    if (Math.abs(distance) > world.raiseCapture) return;
+    const wanted =
+      Math.sign(distance) * Math.min(world.raiseCruise, Math.sqrt(2 * world.raiseThrusters * Math.abs(distance)));
+    const change = world.raiseThrusters * dt;
+    state.verticalVelocity += clamp(wanted - state.verticalVelocity, -change, change);
   }
 
   // 0..1 glow of the air compressed in front of a rocket falling fast through
