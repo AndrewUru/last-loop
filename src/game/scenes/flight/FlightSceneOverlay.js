@@ -35,7 +35,7 @@ export const flightSceneOverlayMethods = {
       .text(0, 0, "", { fontFamily: UI_FONT, fontSize: "15px", color: "#9eb4ca", align: "center", lineSpacing: 4, fontStyle: "italic" })
       .setOrigin(0.5, 0);
     this.resultSecondaryButton = this.createOverlayButton("Hangar  (ESC)", 0x82b6ff, () =>
-      this.returnToHangar(),
+      this.handleResultSecondaryAction(),
     );
     this.resultPrimaryButton = this.createOverlayButton("", 0x73f7c0, () =>
       this.handleResultPrimaryAction(),
@@ -146,12 +146,14 @@ export const flightSceneOverlayMethods = {
 
   showMissionOverlay(result) {
     this.lastResultData = result;
-    this.resultAccent = result.success ? 0x73f7c0 : 0xff8d8d;
+    // Reaching orbit is an achievement even if the rest of the mission failed.
+    const orbitOnly = !result.success && result.challenge.orbited;
+    this.resultAccent = result.success ? 0x73f7c0 : orbitOnly ? 0xffd166 : 0xff8d8d;
 
     const goal = this.rocketDef.challenge.goal;
     const successTitle = goal?.type === "escape" ? "¡Rumbo a la Luna!" : goal?.type === "raise" ? "¡Órbita alta!" : "¡En órbita!";
-    this.resultTitle.setText(result.success ? successTitle : "Misión fallida");
-    this.resultTitle.setColor(result.success ? "#9ef6ca" : "#ffb0b0");
+    this.resultTitle.setText(result.success ? successTitle : orbitOnly ? "¡Llegaste a la órbita!" : "Misión fallida");
+    this.resultTitle.setColor(result.success ? "#9ef6ca" : orbitOnly ? "#ffd166" : "#ffb0b0");
     this.resultBody.setText(result.reason);
     this.resultStats.setText(
       [
@@ -165,11 +167,14 @@ export const flightSceneOverlayMethods = {
     const title = this.rocketDef.challenge.title;
     const alreadyDone = !completed && MissionSystem.isCompleted(this.rocketDef.id);
     const missionLines = [];
+    if (completed) missionLines.push(`★ Misión cumplida: ${title}`);
+    if (unlocked) missionLines.push(`¡Nuevo cohete desbloqueado: ${unlocked.name}!`);
     if (completed) {
-      missionLines.push(`★ Misión cumplida: ${title}`);
-      missionLines.push(
-        unlocked ? `¡Nuevo cohete desbloqueado: ${unlocked.name}!` : "¡Has completado todas las misiones!",
-      );
+      const next = MissionSystem.getCurrentRocket();
+      if (!next) missionLines.push("¡Has completado todas las misiones!");
+      else if (!unlocked) missionLines.push(`Tu próxima misión · ${next.name}: ${next.challenge.title}`);
+    } else if (unlocked && !missed) {
+      missionLines.push(`Vuelve cuando quieras a por la estrella: ${title}`);
     } else if (!alreadyDone && missed) {
       // In orbit but the mission was not met: say what was missing.
       missionLines.push(`Misión sin cumplir: ${title}`);
@@ -183,7 +188,7 @@ export const flightSceneOverlayMethods = {
       }
     }
     this.resultMissions.setText(missionLines.join("\n"));
-    this.resultMissions.setColor(completed ? "#ffd166" : missed && !alreadyDone ? "#ff9b8a" : "#9eb4ca");
+    this.resultMissions.setColor(completed || unlocked ? "#ffd166" : missed && !alreadyDone ? "#ff9b8a" : "#9eb4ca");
 
     // In orbit but short of the mission: the useful next step is another go.
     this.resultRetry = !result.success || Boolean(missed && !alreadyDone);
@@ -191,7 +196,10 @@ export const flightSceneOverlayMethods = {
     // Key names only where there is room for them and a keyboard to press.
     const keys = this.scale.width >= 560 && !this.touchControlsUi.visible;
     this.resultPrimaryButton.text.setText(keys ? `${primaryLabel}  (ENTER)` : primaryLabel);
-    this.resultSecondaryButton.text.setText(keys ? "Hangar  (ESC)" : "Hangar");
+    // With a new rocket waiting, the other choice is another go at the star.
+    this.resultSecondaryRetry = Boolean(unlocked) && this.resultRetry;
+    const [secondaryLabel, secondaryKey] = this.resultSecondaryRetry ? ["Reintentar", "R"] : ["Hangar", "ESC"];
+    this.resultSecondaryButton.text.setText(keys ? `${secondaryLabel}  (${secondaryKey})` : secondaryLabel);
     this.layoutMissionOverlay(this.scale.width, this.scale.height);
     this.resultOverlay.setVisible(true);
     this.resultOverlayVisible = true;
@@ -237,7 +245,15 @@ export const flightSceneOverlayMethods = {
   },
 
   handleResultPrimaryAction() {
-    if (this.resultRetry) {
+    if (this.resultRetry && !this.lastResultData.challenge.unlocked) {
+      this.restartFlight();
+    } else {
+      this.returnToHangar();
+    }
+  },
+
+  handleResultSecondaryAction() {
+    if (this.resultSecondaryRetry) {
       this.restartFlight();
     } else {
       this.returnToHangar();

@@ -55,7 +55,7 @@ Pruebas de física: `npm test`.
 
 ## 🌍 Cohetes y misiones
 
-Cada cohete tiene una misión que solo cuenta si vuelas con ese cohete. Al cumplir todas sus fases y retos ganas una estrella y se desbloquea el siguiente. Todas empiezan por alcanzar la órbita:
+Cada cohete tiene una misión que solo cuenta si vuelas con ese cohete. Con llegar a la órbita se desbloquea el siguiente; al cumplir todas las fases y retos ganas además la estrella. En las misiones de órbita alta basta con apuntar a la flecha, impulsar y soltar el motor: el cohete frena solo al llegar. Todas empiezan por alcanzar la órbita:
 
 | #   | Cohete                 | Año  | Misión                  | Qué hay que hacer                                                      |
 | :-- | :--------------------- | :--- | :---------------------- | :--------------------------------------------------------------------- |

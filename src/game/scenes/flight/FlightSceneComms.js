@@ -64,7 +64,7 @@ export const flightSceneCommsMethods = {
     const textWidth = panelWidth - 28;
     this.commsText.setWordWrapWidth(textWidth).setFontSize(compact || between ? 13 : 15);
     const panelHeight = Math.max(52, this.commsText.height + 34);
-    const bottom = height - (between ? 12 : touch ? 210 : 44);
+    const bottom = height - (between ? 12 : touch ? 240 : 44);
     const y = bottom - panelHeight;
     this.commsPanel.clear();
     this.commsPanel.fillStyle(0x0b121a, 0.82);
@@ -83,6 +83,7 @@ export const flightSceneCommsMethods = {
     let shown = 0;
     this.commsText.setText("");
     this.layoutComms();
+    let height = this.commsText.height;
     this.tweens.killTweensOf(this.commsObjects);
     this.commsObjects.forEach((obj) => obj.setAlpha(1));
     this.commsTyping = this.time.addEvent({
@@ -91,11 +92,22 @@ export const flightSceneCommsMethods = {
       callback: () => {
         shown += 1;
         this.commsText.setText(text.slice(0, shown));
-        if (shown % 12 === 0 || shown === text.length) this.layoutComms();
+        // The panel grows as soon as the text wraps onto a new line.
+        if (this.commsText.height !== height) {
+          height = this.commsText.height;
+          this.layoutComms();
+        }
       },
     });
     const hold = Math.max(4500, text.split(/\s+/).length * 420 + 1500);
     this.tweens.add({ targets: this.commsObjects, alpha: 0, delay: hold, duration: 600 });
+  },
+
+  // How this pilot flies, so Control never names a key that is not there.
+  getControlNames() {
+    return this.touchControlsUi?.visible
+      ? { impulso: "botón IMPULSO", girar: "flechas en pantalla", separar: "botón SEPARAR" }
+      : { impulso: "ESPACIO", girar: "teclas A y D", separar: "tecla S" };
   },
 
   // What Control knows about the flight right now.
@@ -112,6 +124,7 @@ export const flightSceneCommsMethods = {
       combustible_etapa_pct: state.stageCapacity > 0 ? Math.round((state.fuelRemaining / state.stageCapacity) * 100) : 0,
       fase: goal ? (goal.type === "orbit" ? "llegar a la órbita" : goal.type === "raise" ? `subir a ${goal.altitude} km` : "rumbo a la Luna") : "",
       mision: this.rocketDef.challenge.title,
+      controles: this.getControlNames(),
     };
   },
 
@@ -130,7 +143,7 @@ export const flightSceneCommsMethods = {
     this.realNews = news;
     const reply = await AiClient.ask("briefing", {
       rocket: { nombre: rocket.name, pais: rocket.country, año: rocket.year, etapas: (rocket.stages || []).map((s) => s.name) },
-      mission: { titulo: rocket.challenge.title, fases: phases.map((p) => p.type) },
+      mission: { titulo: rocket.challenge.title, fases: phases.map((p) => p.type), controles: this.getControlNames() },
       news,
     });
     // Too late once the climb is under way: Control has other things to say.

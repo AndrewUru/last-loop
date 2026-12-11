@@ -525,7 +525,7 @@ export default class HangarScene extends Phaser.Scene {
       body = describeChallenge(rocket.challenge);
     } else {
       const previous = ROCKETS[ROCKETS.indexOf(rocket) - 1];
-      body = `Completa «${previous.challenge.title}» con el ${previous.name} para desbloquear este cohete.`;
+      body = `Llega a la órbita con el ${previous.name} para desbloquear este cohete.`;
     }
     let bottom = Math.max(chip.y + chip.height, y + pad + patchSize) + 8;
     const description = addText(this, x + pad, bottom, body, {

@@ -90,10 +90,31 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
     if (state.orbitWindow) {
       return goal.type === "escape"
         ? { title: `Saliendo de la órbita… ${lock}%`, body: "Mantén el empuje un momento más.", tone: "success" }
-        : { title: `Fijando la órbita alta… ${lock}%`, body: "Mantén la altura: ni subas ni bajes.", tone: "success" };
+        : { title: `Fijando la órbita alta… ${lock}%`, body: "Ya está: no enciendas el motor.", tone: "success" };
     }
-    if ((state.totalFuel ?? state.fuelRemaining) <= 0.01) {
+    const distance = goal.type === "raise" ? Math.round(goal.altitude - state.altitude) : 0;
+    const dry = (state.totalFuel ?? state.fuelRemaining) <= 0.01;
+    // Dry but on its way to the high orbit (outOfFuelTime only runs otherwise).
+    if (goal.type === "raise" && !state.engineOn && (state.cutEngineCue || (dry && state.outOfFuelTime === 0))) {
+      return {
+        title: `Planeando hacia ${goal.altitude} km`,
+        body: Math.abs(distance) > 2 ? `Faltan ${Math.abs(distance)} km. El cohete frena solo al llegar.` : "Ya casi: espera sin encender.",
+        tone: "info",
+      };
+    }
+    if (dry) {
       return { title: "Sin combustible", body: "No queda combustible para terminar la misión.", tone: "danger" };
+    }
+    if (goal.type === "raise" && state.cutEngineCue) {
+      return { title: "¡Suelta el motor!", body: `Ya vas hacia los ${goal.altitude} km: el cohete frena solo al llegar.`, tone: "success" };
+    }
+    // Burning while pointing the wrong way is what empties the tank up here.
+    if (!state.cutEngineCue && Math.abs(state.guidanceError) > Math.PI / 12) {
+      return {
+        title: state.guidanceError > 0 ? "Gira a la derecha  ▶" : "◀  Gira a la izquierda",
+        body: state.engineOn ? "Suelta el motor hasta apuntar a la flecha." : "Apunta a la flecha antes de encender.",
+        tone: "warning",
+      };
     }
     if (goal.type === "escape") {
       return {
@@ -102,17 +123,9 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
         tone: "info",
       };
     }
-    const distance = Math.round(goal.altitude - state.altitude);
-    if (state.cutEngineCue) {
-      return {
-        title: `Planeando hacia ${goal.altitude} km`,
-        body: Math.abs(distance) > 2 ? `Faltan ${Math.abs(distance)} km: suelta el motor y espera.` : "Ya casi: espera sin encender.",
-        tone: "info",
-      };
-    }
     return {
       title: state.engineOn ? `Hacia la órbita alta: ${goal.altitude} km` : `Mantén ${thrustLabel} siguiendo la flecha`,
-      body: distance > 0 ? `Sube ${distance} km y frena al llegar.` : `Baja ${-distance} km y estabilízate.`,
+      body: distance > 0 ? `Sube ${distance} km: te avisaré para soltar el motor.` : `Baja ${-distance} km: te avisaré para soltar el motor.`,
       tone: "info",
     };
   }
@@ -152,7 +165,7 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
   if (state.fuelRemaining <= 0.01) {
     return {
       title: "Sin combustible",
-      body: "Ya no puedes acelerar. Prueba con más tanques.",
+      body: "Ya no puedes acelerar.",
       tone: "danger",
     };
   }

@@ -1,7 +1,7 @@
 const SELECTED_KEY = "last-loop-rocket";
 
-// The rockets the hangar offers, in unlock order. Beating a rocket's
-// challenge unlocks the next one.
+// The rockets the hangar offers, in unlock order. Reaching orbit with a rocket
+// unlocks the next one; its full mission earns the star.
 //
 // Art: public/assets/rockets/<id>.png and the mission patch
 // public/assets/patches/<id>.webp, made from the source illustrations in art/
@@ -207,7 +207,7 @@ export const ROCKETS = [
     engines: [{ x: 0, fuel: "methane" }],
     stats: { mass: 120, fuel: 330, fuelUse: 2.6, twr: 2.6, controlAuthority: 0.25, dragReduction: 0.3, width: 1.5 },
     stages: [
-      { name: "Super Heavy", kind: "core", fuel: 0.7, dry: 0.55, time: 35, art: [[0, 0.42, 1, 1]], engines: [{ x: 0, fuel: "methane" }] },
+      { name: "Super Heavy", kind: "core", fuel: 0.7, dry: 0.55, time: 28, art: [[0, 0.42, 1, 1]], engines: [{ x: 0, fuel: "methane" }] },
       { name: "Nave Starship", kind: "upper", fuel: 0.3, dry: 0.3, time: 60, twr: 1.0, art: [], engines: [{ x: 0, fuel: "methane" }] },
     ],
     payloadArt: [[0, 0, 1, 0.42]],

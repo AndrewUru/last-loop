@@ -32,6 +32,36 @@ test('every rocket completes its orbital phases with a guidance pilot', () => {
   }
 });
 
+test('a slow, imprecise pilot still reaches the high orbits', () => {
+  for (const rocket of ROCKETS.filter(r => r.challenge.goal?.type === 'raise')) {
+    const sim = new FlightSimulator(rocket.stats, getFlightOptions(rocket));
+    let s = sim.state;
+    const seen = [];
+    for (let i = 0; i < 600 * 30 && !s.result; i += 1) {
+      // Reacts 0.6 s late, steers fully or not at all and burns even when turned away.
+      seen.push({ error: s.guidanceError, coast: s.cutEngineCue, separate: s.separationCue });
+      const { error, coast, separate } = seen[Math.max(0, seen.length - 19)];
+      s = sim.update(STEP, { engineOn: !coast, throttle: coast ? 0 : 1, steer: Math.abs(error) < 0.25 ? 0 : Math.sign(error), separate });
+    }
+    assert.equal(s.result, 'success', `${rocket.id}: ${s.reason}`);
+  }
+});
+
+test('out of fuel on the way to the high orbit still arrives; going nowhere fails', () => {
+  const rocket = ROCKETS.find(r => r.id === 'shuttle');
+  const coast = verticalVelocity => {
+    const sim = new FlightSimulator(rocket.stats, getFlightOptions(rocket));
+    Object.assign(sim.state, {
+      launched: true, missionPhase: 1, time: 100, altitude: 200, horizontalVelocity: 6.1, verticalVelocity,
+      stage: 1, fuelRemaining: 0, stageFuel: [0, 0],
+    });
+    for (let i = 0; i < 30 * 200 && !sim.state.result; i += 1) sim.update(STEP, {});
+    return sim.state;
+  };
+  assert.equal(coast(1).result, 'success');
+  assert.equal(coast(0).failure, 'no_fuel');
+});
+
 test('no rocket gets through its mission without dropping a stage', () => {
   for (const rocket of ROCKETS) {
     const s = fly(rocket, { separate: false });

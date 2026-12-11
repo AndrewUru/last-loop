@@ -6,12 +6,19 @@ function readProgress() {
   try {
     const data = JSON.parse(localStorage.getItem(PROGRESS_KEY));
     if (data && Array.isArray(data.completed)) {
-      return { launches: 0, orbits: 0, ...data };
+      return { launches: 0, orbits: 0, ...data, orbited: Array.isArray(data.orbited) ? data.orbited : [] };
     }
   } catch (error) {
     // Private mode or corrupt data: start fresh.
   }
-  return { completed: [], launches: 0, orbits: 0 };
+  return { completed: [], orbited: [], launches: 0, orbits: 0 };
+}
+
+// Progress saved before `orbited` existed shows it in the other records.
+function hasOrbited(progress, rocketId) {
+  return (
+    progress.orbited.includes(rocketId) || progress.completed.includes(rocketId) || Boolean(progress.best?.[rocketId])
+  );
 }
 
 function writeProgress(progress) {
@@ -23,7 +30,8 @@ function writeProgress(progress) {
 }
 
 // Every rocket has one mission, and it only counts when flown with that
-// rocket. `completed` holds the ids of the rockets whose mission is done.
+// rocket. `completed` holds the ids of the rockets whose mission is done and
+// `orbited` those that have reached orbit, which is what unlocks the next one.
 export default class MissionSystem {
   static getProgress() {
     return readProgress();
@@ -40,21 +48,28 @@ export default class MissionSystem {
 
   static isUnlocked(rocketId) {
     const index = ROCKETS.findIndex((rocket) => rocket.id === rocketId);
-    return index === 0 || (index > 0 && MissionSystem.isCompleted(ROCKETS[index - 1].id));
+    return index === 0 || (index > 0 && hasOrbited(readProgress(), ROCKETS[index - 1].id));
   }
 
-  // The first rocket whose mission is still open: always the newest unlocked one.
+  // The first rocket whose mission is still open.
   static getCurrentRocket() {
     const { completed } = readProgress();
     return ROCKETS.find((rocket) => !completed.includes(rocket.id)) || null;
   }
 
-  // flight: { rocketId, success, fuelPercent, time, ...mission counters }
+  // flight: { rocketId, success, orbited, fuelPercent, time, ...mission counters }
+  // `orbited` is set when the flight reached orbit but not the rest.
   // Returns whether this flight met the rocket's mission (achieved), whether
-  // that is new (completed), why not (missed) and the rocket it unlocked.
+  // that is new (completed), why not (missed), whether it reached orbit and
+  // the rocket it unlocked.
   static recordFlight(flight) {
     const progress = readProgress();
+    const alreadyOrbited = hasOrbited(progress, flight.rocketId);
+    const orbited = Boolean(flight.success || flight.orbited);
     progress.launches += 1;
+    if (orbited && !progress.orbited.includes(flight.rocketId)) {
+      progress.orbited.push(flight.rocketId);
+    }
     if (flight.success) {
       progress.orbits += 1;
       const best = progress.best?.[flight.rocketId];
@@ -75,7 +90,7 @@ export default class MissionSystem {
     }
     writeProgress(progress);
 
-    const unlocked = completed ? ROCKETS[ROCKETS.indexOf(rocket) + 1] || null : null;
-    return { achieved: outcome.completed, completed, unlocked, missed: outcome.missed, missedAll: outcome.missedAll };
+    const unlocked = rocket && orbited && !alreadyOrbited ? ROCKETS[ROCKETS.indexOf(rocket) + 1] || null : null;
+    return { achieved: outcome.completed, completed, orbited, unlocked, missed: outcome.missed, missedAll: outcome.missedAll };
   }
 }

@@ -155,6 +155,7 @@ export const flightSceneRuntimeMethods = {
     const challenge = MissionSystem.recordFlight({
       rocketId: this.rocketDef.id,
       success,
+      orbited: state.missionPhase > 0,
       fuelPercent,
       time,
       ...this.getMissionCounters(),

@@ -27,7 +27,7 @@ test('mission time is exclusive and minimum fuel is inclusive', () => {
   assert.equal(judge('falcon-9', { fuelPercent: 11 }).completed, false);
 });
 
-test('only a completed challenge unlocks the next rocket and best scores survive retries', t => {
+test('reaching orbit unlocks the next rocket, the mission earns the star and best scores survive retries', t => {
   const storage = new Map();
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
@@ -39,12 +39,22 @@ test('only a completed challenge unlocks the next rocket and best scores survive
     else delete globalThis.localStorage;
   });
   assert.equal(MissionSystem.isUnlocked('energia'), false);
+  const crashed = MissionSystem.recordFlight({ ...flight, rocketId: 'shuttle', success: false, orbited: false });
+  assert.equal(crashed.unlocked, null);
+  assert.equal(MissionSystem.isUnlocked('energia'), false);
+  // In orbit, but lost before the high orbit: the next rocket opens, no star.
+  const orbitOnly = MissionSystem.recordFlight({ ...flight, rocketId: 'shuttle', success: false, orbited: true });
+  assert.equal(orbitOnly.unlocked.id, 'energia');
+  assert.equal(orbitOnly.completed, false);
+  assert.equal(MissionSystem.isCompleted('shuttle'), false);
+  assert.equal(MissionSystem.isUnlocked('energia'), true);
+  assert.equal(MissionSystem.getBest('shuttle'), null);
   const missed = MissionSystem.recordFlight({ ...flight, rocketId: 'shuttle', targetsHit: 3 });
   assert.equal(missed.achieved, false);
-  assert.equal(MissionSystem.isUnlocked('energia'), false);
+  assert.equal(missed.unlocked, null);
   const completed = MissionSystem.recordFlight({ ...flight, rocketId: 'shuttle', targetsHit: 4 });
-  assert.equal(completed.unlocked.id, 'energia');
-  assert.equal(MissionSystem.isUnlocked('energia'), true);
+  assert.equal(completed.completed, true);
+  assert.equal(completed.unlocked, null);
   assert.equal(MissionSystem.isUnlocked('ariane-5'), false);
   const retry = MissionSystem.recordFlight({ ...flight, rocketId: 'shuttle', time: 180, fuelPercent: 10 });
   assert.equal(retry.completed, false);
@@ -52,6 +62,12 @@ test('only a completed challenge unlocks the next rocket and best scores survive
   MissionSystem.recordFlight({ ...flight, rocketId: 'shuttle', success: false, time: 10, fuelPercent: 90 });
   assert.deepEqual(MissionSystem.getBest('shuttle'), { time: 150, fuelPercent: 20 });
   assert.equal(MissionSystem.getProgress().completed.length, 1);
+
+  // Progress saved by older versions keeps everything it had opened.
+  storage.set('last-loop-progress-v3', JSON.stringify({ completed: ['soyuz'], best: { 'saturn-v': { time: 120, fuelPercent: 5 } } }));
+  assert.equal(MissionSystem.isUnlocked('saturn-v'), true);
+  assert.equal(MissionSystem.isUnlocked('shuttle'), true);
+  assert.equal(MissionSystem.isUnlocked('energia'), false);
 });
 
 test('a flight that misses several objectives reports every one of them', () => {

@@ -10,8 +10,10 @@ const MODEL = "gpt-6-luna";
 
 const GAME_CONTEXT = `Last Loop es un juego 2D de cohetes en español. El jugador pilota cohetes
 históricos (Soyuz, Saturno V, Transbordador, Energía, Ariane 5, Falcon 9, Electron,
-Falcon Heavy, SLS, Starship) hasta la órbita, separando etapas con la tecla S; algunas
-misiones siguen después: subir a una órbita alta o acelerar rumbo a la Luna. En este
+Falcon Heavy, SLS, Starship) hasta la órbita, separando etapas cuando se vacían; algunas
+misiones siguen después: subir a una órbita alta (se apunta a la flecha, se impulsa y se
+suelta el motor: el cohete frena solo al llegar) o acelerar rumbo a la Luna. Si nombras un
+control, usa el que figure en "controles", que depende de si juega en móvil o con teclado. En este
 mundo simplificado la órbita baja empieza en 170 km y hace falta 6 km/s de velocidad
 lateral. También hay una misión de aterrizaje de propulsores.`;
 
@@ -26,9 +28,9 @@ más relevante de la telemetría. Si el evento es un fallo, sé tranquilo y úti
 ${GAME_CONTEXT}
 Recibes el cohete, la misión del jugador y noticias espaciales reales de hoy (próximos
 lanzamientos reales y la posición de la Estación Espacial Internacional).
-Escribe en español 2 o 3 frases cortas (máximo 55 palabras en total), para leer en voz
-alta: saluda al piloto, resume el objetivo y sus etapas, y conecta con UNA noticia real
-concreta (nombre y fecha aproximada). Sin listas, sin emojis, sin comillas.`,
+Escribe en español 2 frases cortas (máximo 28 palabras en total), para leer en voz alta
+durante la cuenta atrás: el objetivo del piloto y UNA noticia real concreta. Sin
+instrucciones de manejo, sin listas, sin emojis, sin comillas.`,
   debrief: `Eres el director de vuelo de Last Loop analizando la telemetría de un vuelo.
 ${GAME_CONTEXT}
 Escribe en español un informe breve para el piloto (máximo 70 palabras, 3 frases):

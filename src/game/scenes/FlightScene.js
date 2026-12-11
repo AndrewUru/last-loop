@@ -160,6 +160,12 @@ class FlightScene extends Phaser.Scene {
     const remainingMs = Math.max(0, sequence.duration - sequence.elapsed);
     sequence.remainingMs = remainingMs;
     const second = Math.max(1, Math.ceil(remainingMs / 1000));
+    // Below the HUD and the mission chips, whatever room they take.
+    const { width, height } = this.scale;
+    this.launchCountdownText?.setPosition(
+      width / 2,
+      Math.max(height * 0.24, (this.missionTrackerBottom || 0) + Math.min(width, height) * 0.1),
+    );
 
     if (second !== sequence.lastSecond) {
       sequence.lastSecond = second;
@@ -169,14 +175,14 @@ class FlightScene extends Phaser.Scene {
 
     if (remainingMs <= 1000 && !sequence.ignitionStarted) {
       sequence.ignitionStarted = true;
-      this.launchCountdownText?.setText("IGNITION").setScale(0.72);
+      this.launchCountdownText?.setText("IGNICIÓN").setScale(0.72);
     }
 
     if (remainingMs <= 0) {
       sequence.active = false;
       sequence.completed = true;
       sequence.cameraRelease = { ...this.cameraState, elapsed: 0 };
-      this.launchCountdownText?.setText("LIFTOFF");
+      this.launchCountdownText?.setText("¡YA!");
       this.tweens.add({
         targets: this.launchCountdownText,
         alpha: 0,
