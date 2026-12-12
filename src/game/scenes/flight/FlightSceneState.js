@@ -24,6 +24,8 @@ export function createFlightRuntimeState(input, stats, options, { countdownMs = 
     finished: false,
     paused: false,
     resultOverlayVisible: false,
+    lastResultData: null,
+    reportData: null,
     lastPhaseId: null,
     lastMissionPhase: 0,
     maxAltitude: 0,

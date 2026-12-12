@@ -3,6 +3,7 @@ import { getFuelPercent } from "../../systems/FlightPredictor.js";
 import { shockwave, sparkles } from "../../fx/Fx.js";
 import { getFlightOutcomePath, trackScreen } from "../../systems/Analytics.js";
 import MissionSystem from "../../systems/MissionSystem.js";
+import FlightJournal from "../../systems/FlightJournal.js";
 import { FLIGHT_PHASES, FLIGHT_WORLD } from "../../systems/FlightSimulator.js";
 import {
   CAMERA_FLIGHT_FILL,
@@ -168,15 +169,13 @@ export const flightSceneRuntimeMethods = {
       this.audio?.playExplosion();
     }
 
+    const result = {
+      success, reason: state.reason, time, fuelPercent,
+      maxAltitude: this.maxAltitude || state.altitude, challenge,
+    };
+    result.journal = FlightJournal.record(this.rocketDef.id, result);
+    this.lastResultData = result;
     this.time.delayedCall(success ? 1600 : 1200, () => {
-      const result = {
-        success,
-        reason: state.reason,
-        time,
-        fuelPercent,
-        maxAltitude: this.maxAltitude || state.altitude,
-        challenge,
-      };
       this.showMissionOverlay(result);
       this.finishComms(state, result);
     });

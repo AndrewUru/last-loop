@@ -188,7 +188,6 @@ export const flightSceneEnvironmentMethods = {
       ...this.getCloudUiObjects(),
       ...this.getCommsUiObjects(),
       ...this.getPauseUiObjects(),
-      this.resultOverlay,
     ];
   },
 
@@ -215,8 +214,5 @@ export const flightSceneEnvironmentMethods = {
     this.layoutMissionTracker();
     this.layoutComms?.();
     this.layoutPause(width, height);
-    if (this.resultOverlayVisible) {
-      this.layoutMissionOverlay(width, height);
-    }
   },
 };

@@ -169,6 +169,7 @@ export const flightSceneCommsMethods = {
 
     if (state.launched && !seen.launched) {
       seen.launched = true;
+      log.events.push({ evento: "Despegue", tiempo_s: round(state.time, 1) });
       this.missionControl.report("liftoff", telemetry(), { priority: true });
     }
     if (state.altitude > 12 && state.altitude < 40) {
@@ -176,10 +177,12 @@ export const flightSceneCommsMethods = {
     }
     if (!seen.maxq && state.altitude > 12 && state.verticalVelocity > 0) {
       seen.maxq = true;
+      log.events.push({ evento: "Máxima presión aerodinámica", tiempo_s: round(state.time, 1) });
       this.missionControl.report("maxq", telemetry());
     }
     if (!seen.space && state.altitude > 100) {
       seen.space = true;
+      log.events.push({ evento: "Entrada en el espacio · 100 km", tiempo_s: round(state.time, 1) });
       this.missionControl.report("space", telemetry());
     }
     if (state.separationCue && !seen.cue) {
@@ -235,10 +238,11 @@ export const flightSceneCommsMethods = {
       fase_alcanzada: state.missionPhase + 1,
       reto: { titulo: this.rocketDef.challenge.title, cumplido: result.challenge?.achieved, falta: result.challenge?.missed },
     };
-    this.setDebrief("Analizando telemetría…", false);
+    const fallback = this.buildLocalDebrief(telemetry);
+    this.setDebrief(fallback, false, { pending: true });
     const reply = await AiClient.ask("debrief", { telemetry });
     if (control.closed || this.missionControl !== control || !this.resultOverlayVisible) return;
-    const text = reply.text || this.buildLocalDebrief(telemetry);
+    const text = reply.text || fallback;
     this.setDebrief(text, Boolean(reply.text));
   },
 
@@ -256,14 +260,12 @@ export const flightSceneCommsMethods = {
     if (wasted.length) parts.push(`Soltaste ${wasted[0].etapa} con un ${wasted[0].combustible_tirado_pct}% de combustible dentro: espera a que se vacíe.`);
     else if (late.length) parts.push(`Tardaste ${formatSeconds(late[0].espera_tras_vaciarse_s)} en separar ${late[0].etapa}: cada segundo sin motor te hace caer.`);
     else if (t.separaciones.length) parts.push("Separaciones limpias y a tiempo.");
-    if (t.resultado !== "éxito") parts.push("Consejo: sigue la flecha verde y separa en cuanto el HUD lo pida.");
+    if (t.reto?.falta) parts.push(`Para conseguir la insignia: ${t.reto.falta}`);
+    else if (t.resultado !== "éxito") parts.push("Consejo: sigue la flecha verde y separa en cuanto el HUD lo pida.");
     return parts.join(" ");
   },
 
-  setDebrief(text, ai) {
-    if (!this.resultDebrief) return;
-    this.resultDebrief.setText(ai ? `Control (IA): ${text}` : text);
-    this.resultDebrief.setColor(ai ? "#cfe8ff" : "#9eb4ca");
-    if (this.resultOverlayVisible) this.layoutMissionOverlay(this.scale.width, this.scale.height);
+  setDebrief(text, ai, options) {
+    this.resultReport?.setDebrief(text, ai, options);
   },
 };

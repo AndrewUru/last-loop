@@ -221,7 +221,7 @@ export default class FlightHud {
     this.body = this.createText(14, "#aebdcb").setOrigin(0.5, 0);
     this.bars = {
       altitude: this.createBar("ALTITUD", BAR_COLORS.altitude),
-      speed: this.createBar("VELOCIDAD", BAR_COLORS.speed),
+      speed: this.createBar("LATERAL", BAR_COLORS.speed),
       fuel: this.createBar("COMBUSTIBLE", BAR_COLORS.fuel),
     };
     this.keyHint = this.createText(14, "#cfe0f0")
@@ -279,7 +279,7 @@ export default class FlightHud {
     this.isCompact = width < 640;
     const margin = this.isCompact ? 10 : 16;
     const panelWidth = Math.min(600, width - margin * 2);
-    const panelHeight = this.isCompact ? 112 : 124;
+    const panelHeight = this.isCompact ? 128 : 124;
     const panelX = (width - panelWidth) / 2;
     const panelY = margin;
     const inner = this.isCompact ? 12 : 18;
@@ -306,6 +306,7 @@ export default class FlightHud {
       .setFontSize(this.isCompact ? 12 : 14)
       .setPosition(width / 2, panelY + (this.isCompact ? 33 : 42))
       .setWordWrapWidth(panelWidth - inner * 2);
+    this.fitTitle();
 
     ["altitude", "speed", "fuel"].forEach((key, index) => {
       const bar = this.bars[key];
@@ -358,6 +359,17 @@ export default class FlightHud {
     if (this.lastText.get(key) !== text) {
       this.lastText.set(key, text);
       target.setText(text);
+      if (target === this.title) this.fitTitle();
+    }
+  }
+
+  fitTitle() {
+    if (!this.panelBounds) return;
+    const size = this.isCompact ? 17 : 22;
+    this.title.setFontSize(size);
+    const available = this.panelBounds.width - (this.isCompact ? 24 : 36);
+    if (this.title.width > available) {
+      this.title.setFontSize(Math.max(12, Math.floor(size * available / this.title.width)));
     }
   }
 
@@ -402,7 +414,7 @@ export default class FlightHud {
       this.bars.altitude,
       state.altitude / orbitAltitude,
       this.isCompact
-        ? `${Math.round(state.altitude)}/${orbitAltitude}`
+        ? `${Math.round(state.altitude)} km`
         : `${Math.round(state.altitude)}/${orbitAltitude} km`,
       state.altitude >= orbitAltitude ? BAR_COLORS.done : BAR_COLORS.altitude,
     );
@@ -410,7 +422,7 @@ export default class FlightHud {
       this.bars.speed,
       lateralSpeed / orbitSpeed,
       this.isCompact
-        ? `${formatDecimal(lateralSpeed)}/${formatDecimal(orbitSpeed)}`
+        ? `${formatDecimal(lateralSpeed)} km/s`
         : `${formatDecimal(lateralSpeed)}/${formatDecimal(orbitSpeed)} km/s`,
       lateralSpeed >= orbitSpeed * FLIGHT_WORLD.orbitSpeedRatio ? BAR_COLORS.done : BAR_COLORS.speed,
     );

@@ -10,7 +10,9 @@ const tenths = (time) => Math.round(time * 10) / 10;
 // If storage is blocked, the diary remains available for this browser session.
 export function createFlightJournal(storage) {
   let memory = { attempts: 0, recent: [], bestTimes: {} };
+  let sessionOnly = false;
   const read = () => {
+    if (sessionOnly) return memory;
     try {
       const raw = (storage ?? globalThis.localStorage).getItem(KEY);
       if (!raw) return memory;
@@ -46,7 +48,7 @@ export function createFlightJournal(storage) {
         recent: [entry, ...data.recent].slice(0, LIMIT),
         bestTimes: newBest ? { ...data.bestTimes, [rocketId]: time } : data.bestTimes,
       };
-      try { (storage ?? globalThis.localStorage).setItem(KEY, JSON.stringify(memory)); } catch { /* Session-only diary. */ }
+      try { (storage ?? globalThis.localStorage).setItem(KEY, JSON.stringify(memory)); } catch { sessionOnly = true; }
       return { entry, newBest, previousBest, bestTime: memory.bestTimes[rocketId] ?? null,
         improvement: newBest && previousBest != null ? tenths(previousBest - time) : null };
     },

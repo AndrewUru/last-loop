@@ -1,0 +1,86 @@
+.flight-report { --fr-ink: #20302b; --fr-muted: #63716a; --fr-line: #dce1d7; color: var(--fr-ink); background: #f3f2ed; border: 1px solid #d5dccf; border-radius: 16px; padding: 0; width: min(940px, calc(100% - 40px)); max-width: none; max-height: calc(100dvh - 40px); overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; touch-action: pan-y; box-shadow: 0 32px 120px #0005; }
+.flight-report[open] { display: flex; flex-direction: column; }
+.flight-report::backdrop { background: #071b20c9; backdrop-filter: blur(7px); }
+.flight-report *, .flight-report *::before { box-sizing: border-box; }
+.flight-report [hidden] { display: none !important; }
+.flight-report button { cursor: pointer; font: inherit; border-radius: 6px; min-height: 44px; padding: 10px 16px; }
+.flight-report button:disabled { cursor: wait; opacity: .55; }
+.flight-report button:focus-visible, .flight-report summary:focus-visible { outline: 3px solid #247aa1; outline-offset: 3px; }
+.flight-report h1:focus { outline: none; }
+.fr-header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 30px; border-bottom: 1px solid var(--fr-line); }
+.fr-wordmark { font-size: 18px; font-weight: 800; letter-spacing: -.8px; }
+.fr-wordmark > span { font-weight: 400; }
+.fr-wordmark small { margin-left: 15px; font: 9px Consolas, monospace; letter-spacing: 1.7px; color: var(--fr-muted); }
+.flight-report .fr-close { border: 0; background: transparent; color: var(--fr-muted); font-size: 12px; }
+.fr-close span { margin-left: 12px; }
+.fr-scroll { overflow: auto; overscroll-behavior: contain; padding: 26px 30px; scrollbar-width: thin; scrollbar-color: #b2bdae transparent; }
+.fr-intro { display: flex; justify-content: space-between; gap: 24px; align-items: center; }
+.fr-eyebrow { font: 10px Consolas, "Courier New", monospace; letter-spacing: 1.4px; color: #44634d; margin: 0 0 10px; }
+.fr-intro h1 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 600; letter-spacing: -1.7px; line-height: 1.08; margin: 0 0 12px; max-width: 580px; }
+.fr-reason { color: var(--fr-muted); line-height: 1.6; margin: 0; font-size: 13px; }
+.fr-patch { flex: 0 0 auto; width: 106px; height: 106px; object-fit: contain; animation: fr-badge .65s ease-out both; }
+.fr-unearned { opacity: .55; filter: grayscale(.8); }
+.fr-record { margin: 12px 0 0; color: #2b6545; background: #e1eadb; border: 1px solid #cfddc6; display: inline-block; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 5px; }
+.fr-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 24px 0; padding: 20px 0; border-top: 1px solid var(--fr-line); border-bottom: 1px solid var(--fr-line); }
+.fr-stats > div { padding: 0 24px; border-right: 1px solid var(--fr-line); }
+.fr-stats > div:first-child { padding-left: 0; }
+.fr-stats > div:last-child { border: none; }
+.fr-stats span { display: block; font: 9px Consolas, monospace; letter-spacing: 1.1px; color: var(--fr-muted); margin-bottom: 8px; }
+.fr-stats strong { font-size: 32px; font-weight: 500; letter-spacing: -1.2px; font-variant-numeric: tabular-nums; }
+.fr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.fr-mission h2 { font-size: 22px; font-weight: 600; letter-spacing: -.6px; margin: 0 0 10px; }
+.fr-mission > p:not(.fr-eyebrow) { font-size: 12px; color: var(--fr-muted); line-height: 1.65; }
+.fr-missed { padding: 0 0 0 17px; font-size: 12px; line-height: 1.6; color: #9d462d; }
+.fr-missed:empty { display: none; }
+.fr-unlock { display: flex; gap: 18px; align-items: center; margin-top: 18px; padding: 14px 18px; border-radius: 8px; background: #e4e9dc; }
+.fr-unlock img { width: 34px; height: 76px; object-fit: contain; }
+.fr-unlock small { font: 8px Consolas, monospace; letter-spacing: .8px; color: #55744d; }
+.fr-unlock strong { display: block; font-size: 21px; font-weight: 550; margin: 4px 0; }
+.fr-unlock span { font-size: 11px; color: #63735e; }
+.fr-mission .fr-challenge { padding: 12px; border-left: 2px solid #729358; background: #eaf0e4; color: #3a623c; }
+.fr-coach { padding: 20px; background: #faf8ed; border: 1px solid #e4deca; border-radius: 8px; align-self: start; }
+.fr-coach-heading { display: flex; align-items: center; gap: 12px; }
+.fr-coach-heading > span { color: #bc7040; font-size: 30px; }
+.fr-coach .fr-eyebrow { font-size: 8px; margin-bottom: 5px; color: #8c7657; }
+.fr-coach h2 { font-size: 14px; font-weight: 600; margin: 0; }
+.fr-debrief { font-size: 13px; line-height: 1.85; margin: 16px 0; }
+.fr-ai-status { font-size: 10px; color: #827055; margin: 10px 0 0; }
+.fr-coach-footer { font-size: 11px; margin-top: 16px; border-top: 1px solid #e4deca; padding-top: 12px; color: #8a795f; }
+.fr-timeline { margin-top: 18px; border-top: 1px solid var(--fr-line); }
+.fr-timeline summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; padding: 14px 0; font-size: 12px; font-weight: 600; min-height: 44px; }
+.fr-timeline summary::-webkit-details-marker { display: none; }
+.fr-timeline[open] summary > span { rotate: 45deg; }
+.fr-timeline ol { list-style: none; padding: 0; margin: 0; }
+.fr-timeline li { display: flex; gap: 16px; font-size: 11px; border-left: 1px solid #c8d3c3; padding: 8px 0 8px 14px; }
+.fr-timeline time { color: #6f7a6a; font-family: Consolas, monospace; min-width: 56px; }
+.fr-share { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--fr-line); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.fr-share strong { font-weight: 600; font-size: 12px; }
+.fr-share p { margin: 5px 0 0; color: var(--fr-muted); font-size: 11px; }
+.fr-share-actions { display: flex; gap: 8px; }
+.fr-share-actions button { background: transparent; border: 1px solid #cdd5c6; font-size: 11px; color: #36583f; }
+.fr-share-actions button:hover:not(:disabled) { background: #e3e9de; }
+.fr-share-status { color: #3a623c; font-size: 12px; margin: 14px 0 0; }
+.fr-share-status:empty { display: none; }
+.fr-actions { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 12px; padding: 16px 30px; background: #fafaf4; border-top: 1px solid var(--fr-line); }
+.flight-report .fr-primary { background: #e85b33; border: 1px solid #e85b33; color: white; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 30px; min-width: 230px; }
+.fr-primary svg { width: 22px; height: 22px; flex-shrink: 0; }
+.flight-report .fr-primary:hover:not(:disabled) { background: #d54d29; }
+.flight-report .fr-secondary { background: transparent; color: #526451; border: 1px solid #cdd5c6; font-size: 12px; }
+.fr-secondary:hover:not(:disabled) { background: #e6ebdf; }
+@keyframes fr-badge { from { opacity: 0; transform: scale(.8) rotate(-12deg); } to { transform: scale(1) rotate(0); } }
+@media (max-width: 650px) {
+  .flight-report { margin: 0; width: 100%; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }
+  .fr-header { padding: max(8px, env(safe-area-inset-top)) 18px 8px; }
+  .fr-wordmark small { display: none; } .fr-scroll { padding: 24px 18px; flex: 1; }
+  .fr-intro { gap: 12px; align-items: flex-start; } .fr-intro h1 { font-size: 32px; letter-spacing: -1.1px; }
+  .fr-eyebrow { font-size: 8px; letter-spacing: 1px; } .fr-patch { width: 64px; height: 64px; }
+  .fr-reason { font-size: 12px; } .fr-record { font-size: 10px; }
+  .fr-stats { padding: 16px 0; margin: 20px 0; } .fr-stats > div { padding: 0 12px; } .fr-stats span { font-size: 8px; letter-spacing: .4px; } .fr-stats strong { font-size: 25px; letter-spacing: -.6px; }
+  .fr-grid { grid-template-columns: 1fr; gap: 20px; } .fr-mission h2 { font-size: 21px; }
+  .fr-coach { padding: 18px; } .fr-share { align-items: flex-start; flex-direction: column; } .fr-share-actions { width: 100%; } .fr-share-actions button { flex: 1; }
+  .fr-actions { padding: 12px 18px max(12px, env(safe-area-inset-bottom)); gap: 8px; }
+  .flight-report .fr-primary { flex: 1; min-width: 0; gap: 12px; font-size: 12px; padding: 12px; }
+  .flight-report .fr-secondary { font-size: 11px; max-width: 40%; padding: 10px; }
+}
+@media (max-height: 480px) and (min-width: 651px) { .flight-report { max-height: calc(100dvh - 16px); } .fr-header { padding: 4px 24px; } .fr-scroll { padding: 20px 24px; } .fr-actions { padding: 10px 24px; } }
+@media (prefers-reduced-motion: reduce) { .fr-patch { animation: none; } }

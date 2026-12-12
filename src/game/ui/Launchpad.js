@@ -1,5 +1,6 @@
 import { ROCKETS, describeChallenge, saveSelectedRocketId, getFlightOptions } from "../data/rockets.js";
 import MissionSystem from "../systems/MissionSystem.js";
+import FlightJournal from "../systems/FlightJournal.js";
 import FlightPredictor from "../systems/FlightPredictor.js";
 import { AiClient } from "../ai/AiClient.js";
 import { buildChallengeUrl } from "../systems/FlightChallenge.js";
@@ -57,6 +58,7 @@ export default class Launchpad {
       <div class="lp-mobile-launch"><div><strong data-mobile-rocket></strong><small data-mobile-hint>Tu próxima misión</small></div><button class="lp-launch" data-action="launch" data-mobile-button>Despegar ${icon("arrow")}</button></div>
       <dialog class="lp-help" aria-labelledby="lp-help-title"><form method="dialog"><button class="lp-close" aria-label="Cerrar ayuda">×</button></form><p class="lp-eyebrow">TU PRIMER VUELO</p><h2 id="lp-help-title">De la plataforma<br>a la órbita.</h2><ol><li><span>01</span><div><strong>Mantén el impulso</strong><p><kbd>ESPACIO</kbd> o <kbd>W</kbd>. En móvil, mantén IMPULSO.</p></div></li><li><span>02</span><div><strong>Sigue la flecha verde</strong><p>Gira con <kbd>A</kbd> <kbd>D</kbd> o las flechas. En móvil, usa ◀ y ▶ a la vez que impulsas.</p></div></li><li><span>03</span><div><strong>Separa cada etapa vacía</strong><p>Pulsa <kbd>S</kbd> o SEPARAR cuando se agote el depósito.</p></div></li><li><span>04</span><div><strong>Suelta el motor al llegar</strong><p>Sigue la indicación del HUD y mantente en el anillo verde.</p></div></li></ol><p class="lp-help-tip">P pausa · R reintenta desde pausa · ESC vuelve al hangar</p><form method="dialog"><button class="lp-launch">Entendido. Vamos allá ${icon("arrow")}</button></form></dialog>`;
     document.getElementById("game-container").append(this.root);
+    this.createHistory();
     this.bind();
     this.render();
     this.updateSound();
@@ -74,11 +76,52 @@ export default class Launchpad {
     return count >= 10 ? "LEYENDA" : count >= 6 ? "VETERANO" : count >= 3 ? "COMANDANTE" : count >= 1 ? "PILOTO" : "CADETE";
   }
 
+  createHistory() {
+    const recent = FlightJournal.getRecent().slice(0, 3);
+    if (!recent.length) return;
+    const section = document.createElement("section");
+    section.className = "lp-history";
+    section.setAttribute("aria-label", "Últimos vuelos");
+    section.innerHTML = '<div class="lp-section-title"><h2>Tu bitácora<span> / Cada intento cuenta</span></h2><span class="lp-fleet-hint">ÚLTIMOS VUELOS</span></div><div class="lp-history-list"></div>';
+    for (const entry of recent) {
+      const rocket = ROCKETS.find((rocket) => rocket.id === entry.rocketId);
+      if (!rocket) continue;
+      const button = document.createElement("button");
+      button.className = "lp-history-flight";
+      button.dataset.historyRocket = rocket.id;
+      button.setAttribute("aria-label", `Preparar otro vuelo con ${rocket.name}`);
+      const patch = document.createElement("img");
+      patch.src = asset(`patches/${rocket.id}.webp`);
+      patch.alt = "";
+      const description = document.createElement("span");
+      const name = document.createElement("strong");
+      name.textContent = rocket.shortName || rocket.name;
+      const status = document.createElement("small");
+      status.textContent = entry.achieved ? "★ Misión completada" : entry.orbited ? "Órbita alcanzada" : "Un paso más cerca";
+      description.append(name, status);
+      const stats = document.createElement("span");
+      stats.className = "lp-history-stats";
+      const time = document.createElement("strong");
+      time.textContent = formatSeconds(entry.time);
+      const altitude = document.createElement("small");
+      altitude.textContent = `${entry.maxAltitude} km · Volver a volar ↗`;
+      stats.append(time, altitude);
+      button.append(patch, description, stats);
+      section.querySelector(".lp-history-list").append(button);
+    }
+    this.root.querySelector(".lp-bottom-grid").before(section);
+  }
+
   bind() {
     const signal = this.controller.signal;
     this.root.addEventListener("click", (event) => {
       const card = event.target.closest("[data-rocket]");
       if (card) this.select(Number(card.dataset.rocket));
+      const history = event.target.closest("[data-history-rocket]");
+      if (history) {
+        this.select(ROCKETS.findIndex((rocket) => rocket.id === history.dataset.historyRocket));
+        this.root.querySelector(".lp-main-grid").scrollIntoView({ block: "start" });
+      }
       const question = event.target.closest("[data-question]");
       if (question) this.askEngineer(question.dataset.question);
       const action = event.target.closest("[data-action]")?.dataset.action;

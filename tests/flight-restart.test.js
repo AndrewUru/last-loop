@@ -13,6 +13,8 @@ test('reusing a scene after high orbit starts a fresh flight and camera', () => 
     lastMissionPhase: 1, phaseShot: 1, orbitShot: 1,
     finished: true, resultOverlayVisible: true,
     zoomLabel: { active: false }, zoomLabelValue: 4,
+    lastResultData: { challenge: { unlocked: { id: 'starship' } } },
+    reportData: { primaryIsNext: true },
   });
   scene.controls.engineOn = true;
   scene.touchControls.separate = true;
@@ -29,6 +31,8 @@ test('reusing a scene after high orbit starts a fresh flight and camera', () => 
   assert.equal(scene.zoomLabelValue, 1);
   assert.equal(scene.finished, false);
   assert.equal(scene.resultOverlayVisible, false);
+  assert.equal(scene.lastResultData, null);
+  assert.equal(scene.reportData, null);
   assert.equal(scene.controls.engineOn, false);
   assert.equal(scene.touchControls.separate, false);
   assert.equal(scene.flightTrail.length, 0);

@@ -204,7 +204,7 @@ class FlightScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.paused) return;
+    if (this.paused || this.resultOverlayVisible) return;
     if (this.updateLaunchCountdown(delta)) {
       const state = this.simulator.update(0, this.controls);
       const prediction = this.simulator.predictPath(state);

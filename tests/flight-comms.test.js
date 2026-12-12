@@ -41,6 +41,7 @@ test('a late debrief cannot overwrite the next flight result', async t => {
     missionControl: { closed: false, report() {} }, rocketDef: ROCKETS[0],
     getTelemetry: () => ({}), flightLog: { separations: [], maxQSpeed: 0 },
     resultOverlayVisible: true, setDebrief: text => updates.push(text),
+    buildLocalDebrief: () => 'Consejo local inmediato',
   };
   const pending = flightSceneCommsMethods.finishComms.call(scene,
     { missionPhase: 0 }, { success: true, time: 80, maxAltitude: 170 });
@@ -48,5 +49,26 @@ test('a late debrief cannot overwrite the next flight result', async t => {
   scene.missionControl = { closed: false, report() {} };
   reply.resolve({ text: 'Informe del intento anterior' });
   await pending;
-  assert.deepEqual(updates, ['Analizando telemetría…']);
+  assert.deepEqual(updates, ['Consejo local inmediato']);
+});
+
+test('a useful local report is visible while AI is pending and survives an unavailable provider', async t => {
+  const reply = deferred();
+  t.mock.method(AiClient, 'ask', () => reply.promise);
+  const updates = [];
+  const scene = {
+    missionControl: { closed: false, report() {} }, rocketDef: ROCKETS[0],
+    getTelemetry: () => ({}), flightLog: { separations: [], maxQSpeed: 0 },
+    resultOverlayVisible: true,
+    buildLocalDebrief: flightSceneCommsMethods.buildLocalDebrief,
+    setDebrief: (text, ai, options) => updates.push({ text, ai, options }),
+  };
+  const pending = flightSceneCommsMethods.finishComms.call(scene,
+    { missionPhase: 0 }, { success: false, time: 30, maxAltitude: 82, fuelPercent: 10, challenge: {} });
+  assert.match(updates[0].text, /82 km.*Consejo:/);
+  assert.equal(updates[0].options.pending, true);
+  reply.resolve({ text: '', enabled: false });
+  await pending;
+  assert.equal(updates[1].text, updates[0].text);
+  assert.equal(updates[1].ai, false);
 });
