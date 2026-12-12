@@ -73,6 +73,8 @@ Cada cohete tiene una misión que solo cuenta si vuelas con ese cohete. Con lleg
 
 Los anillos, las piezas y los escombros se colocan a lo largo del ascenso perfecto de cada cohete, alternando lados para que haya que corregir el rumbo. Durante el vuelo, bajo el HUD, se ve cómo va la misión. Si llegas a la órbita sin cumplirla, la pantalla final te dice qué faltó.
 
+El seguimiento muestra la fase actual y si la estrella sigue en juego. Un choque, superar Max-Q, agotar el tiempo del reto o gastar la reserva exigida avisa de que ese vuelo ya no dará estrella; aún puedes alcanzar la órbita para desbloquear el siguiente cohete. Al terminar puedes volar directamente el cohete recién desbloqueado o reintentar para conseguir la estrella pendiente.
+
 **Récords:** el hangar muestra para cada cohete lo que consigue un **vuelo perfecto** (tiempo y combustible sobrante) y **tu mejor marca**, para que siempre haya algo que mejorar aunque la misión ya esté cumplida.
 
 ## 🎮 Controles

@@ -60,15 +60,36 @@ test('malformed storage and invalid flight data do not break or pollute the jour
   assert.equal(journal.record('soyuz', result(80)).newBest, true);
 });
 
-test('partial orbit reports the missing mission and keeps retry as the primary action', () => {
+test('partial orbit offers the newly unlocked rocket and a retry for the missing star', () => {
   const partial = { ...result(100, false, true), challenge: {
     achieved: false, orbited: true, unlocked: ROCKETS[3], missed: 'Faltan piezas', missedAll: ['Faltan piezas'],
   } };
   const report = buildFlightReport(ROCKETS[2], partial);
   assert.equal(report.badge, 'ÓRBITA CONSEGUIDA');
-  assert.equal(report.primaryIsNext, false);
+  assert.equal(report.primaryIsNext, true);
+  assert.match(report.primary, /Energía/);
+  assert.equal(report.secondary, 'Reintentar por la estrella');
   assert.deepEqual(report.missed, ['Faltan piezas']);
   assert.equal(report.record, null);
+});
+
+test('an unsuccessful flight after orbit can advance, but a failed launch cannot', () => {
+  const afterOrbit = result(100, false, true);
+  afterOrbit.challenge.unlocked = ROCKETS[2];
+  const next = buildFlightReport(ROCKETS[1], afterOrbit);
+  assert.equal(next.primaryIsNext, true);
+  assert.equal(next.secondary, 'Reintentar por la estrella');
+  const failed = buildFlightReport(ROCKETS[0], result(20, false, false));
+  assert.equal(failed.primaryIsNext, false);
+  assert.equal(failed.primary, 'Volver a intentarlo');
+  assert.equal(failed.secondary, 'Volver al hangar');
+});
+
+test('a repeated orbit without a new unlock keeps the missing star as its next goal', () => {
+  const report = buildFlightReport(ROCKETS[2], result(100, false, true));
+  assert.equal(report.primaryIsNext, false);
+  assert.equal(report.primary, 'Volver a intentarlo');
+  assert.equal(report.secondary, 'Volver al hangar');
 });
 
 test('the flight timeline uses observed events in order, and records unlock a direct next flight', () => {

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { MAX_Q_TOLERANCE, formatSpeed, getPatchTextureKey, getFlightOptions } from "../../data/rockets.js";
 import FlightPredictor, { getFuelPercent } from "../../systems/FlightPredictor.js";
 import { applySingleBurn, createSingleBurnRule } from "../../systems/SingleBurn.js";
+import { getMissionPhaseChip, getMissionStarChip } from "../../systems/MissionProgress.js";
 import { UI_FONT, formatSeconds } from "../../ui/theme.js";
 import { FX_TEXTURES } from "./FlightSceneExhaust.js";
 import { getRingRadius, getRingVisibility, placeAlongClimb } from "./FlightMissionLayout.js";
@@ -170,6 +171,8 @@ export const flightSceneMissionMethods = {
   },
 
   updateMission(state, delta) {
+    // Keep the judged counters and timer visible during the victory animation.
+    if (this.finished) return;
     const dt = delta / 1000;
     const challenge = this.rocketDef.challenge;
     const mission = this.mission;
@@ -305,7 +308,7 @@ export const flightSceneMissionMethods = {
 
   createMissionTracker() {
     const challenge = this.rocketDef.challenge;
-    const kinds = ["title"];
+    const kinds = ["title", "phase", "star"];
     if (challenge.targets) kinds.push("targets");
     if (challenge.hazards) kinds.push("hazards");
     if (challenge.maxQ) kinds.push("maxQ");
@@ -337,6 +340,10 @@ export const flightSceneMissionMethods = {
     switch (kind) {
       case "title":
         return [`MISIÓN · ${challenge.title}`, "title"];
+      case "phase":
+        return getMissionPhaseChip(state);
+      case "star":
+        return getMissionStarChip(challenge, state, mission, getFuelPercent(state, this.stats));
       case "targets": {
         const { kind: targetKind, count } = challenge.targets;
         const label = targetKind === "rings" ? "◎ Anillos" : "✦ Piezas";
@@ -409,6 +416,7 @@ export const flightSceneMissionMethods = {
     const { width } = this.scale;
     const gap = 6;
     const maxWidth = Math.min(width - 20, Math.max(hud.width, 600));
+    this.missionChips.forEach((chip) => chip.text.setWordWrapWidth(maxWidth - 20, true));
     const chipHeight = this.missionChips[0].text.height;
     const patchSize = chipHeight + 12;
     this.missionPatch.setDisplaySize(patchSize, patchSize);

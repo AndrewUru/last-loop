@@ -33,7 +33,7 @@ export default class FlightReportView {
     text("[data-mission]", rocket.challenge.title);
     text("[data-mission-status]", result.challenge.achieved ? "★ Insignia conseguida. La misión lleva tu firma." : result.challenge.orbited ? "Órbita alcanzada. Todavía puedes conseguir la insignia." : "La misión sigue abierta. Cada vuelo cuenta para aprender.");
     text("[data-report-action=primary] span", report.primary);
-    text("[data-report-action=secondary]", report.primaryIsNext ? "Repetir vuelo" : report.unlocked ? `Ver ${report.unlocked.shortName || report.unlocked.name}` : "Volver al hangar");
+    text("[data-report-action=secondary]", report.secondary);
     this.root.querySelector(".fr-patch").src = asset(`patches/${rocket.id}.webp`);
     if (!result.challenge.achieved) this.root.querySelector(".fr-patch").classList.add("fr-unearned");
     if (report.record) { text(".fr-record", `↗ ${report.record}`); this.root.querySelector(".fr-record").hidden = false; }
