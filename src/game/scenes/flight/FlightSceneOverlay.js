@@ -6,6 +6,8 @@ import { buildShareText, getShareUrl, shareFlight } from "../../systems/ShareFli
 import { createShareCard } from "../../ui/shareCard.js";
 import { UI_FONT, formatSeconds } from "../../ui/theme.js";
 
+import { buildChallengeUrl, describeChallengeResult } from "../../systems/FlightChallenge.js";
+
 const BUTTON_WIDTH = 220;
 const BUTTON_HEIGHT = 52;
 
@@ -44,7 +46,7 @@ export const flightSceneOverlayMethods = {
       this.handleResultPrimaryAction(),
     );
     // Phones only open the share sheet when the finger lifts, not when it lands.
-    this.resultShareButton = this.createOverlayButton("Compartir", 0xffd166, () => this.shareResult(), "pointerup");
+    this.resultShareButton = this.createOverlayButton("Retar amigos", 0xffd166, () => this.shareResult(), "pointerup");
     this.resultShareButton.text.setFontSize(15);
     // The mission patch, pinned to the top edge of the panel like a badge.
     this.resultPatch = this.add.image(0, 0, getPatchTextureKey(this.rocketDef));
@@ -206,6 +208,8 @@ export const flightSceneOverlayMethods = {
         missionLines.push(describeChallenge(target.challenge));
       }
     }
+    const invitationResult = describeChallengeResult(this.registry.get("invitation"), this.rocketDef.id, result);
+    if (invitationResult) missionLines.push(invitationResult);
     this.resultMissions.setText(missionLines.join("\n"));
     this.resultMissions.setColor(completed || unlocked ? "#ffd166" : missed && !alreadyDone ? "#ff9b8a" : "#9eb4ca");
 
@@ -229,7 +233,7 @@ export const flightSceneOverlayMethods = {
 
   // The picture is drawn ahead of time: sharing has to start with the tap.
   prepareShare(result) {
-    this.shareUrl = getShareUrl();
+    this.shareUrl = buildChallengeUrl(getShareUrl(), this.rocketDef.id, result);
     this.shareFile = null;
     this.sharing = false;
     // Computers get the text in the clipboard, so they need no picture.

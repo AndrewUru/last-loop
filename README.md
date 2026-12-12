@@ -76,6 +76,14 @@ Los anillos, las piezas y los escombros se colocan a lo largo del ascenso perfec
 
 ## 🎮 Controles
 
+### Base de lanzamiento
+
+La portada y el hangar comparten una única pantalla: elige un cohete, consulta su misión y despega. En móvil el botón de lanzamiento permanece visible mientras exploras la colección. **Cómo jugar** explica los controles; los botones admiten teclado y la interfaz respeta la preferencia de movimiento reducido.
+
+Control de Misión muestra si OpenAI está disponible. Puedes pedir consejos de vuelo o información sobre el cohete seleccionado; cuando la IA no responde, se muestra un consejo local identificado como tal.
+
+**Invita a un piloto** comparte un enlace al cohete. Al terminar una misión, **Retar amigos** añade tu tiempo al enlace: quien lo abra verá la marca que debe superar y el resultado comparará ambos tiempos al completar la misma misión. Son retos amistosos sin clasificación global ni verificación del tiempo compartido. Los enlaces no desbloquean cohetes ni alteran la progresión.
+
 | Acción          | Teclado               | Móvil              |
 | :-------------- | :-------------------- | :----------------- |
 | Impulso         | `ESPACIO`, `W` o `↑`  | Mantener `IMPULSO` |
