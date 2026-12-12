@@ -7,6 +7,7 @@ import { inject, pageview } from "@vercel/analytics";
 //   /vuelo/<rocket>/orbita          it reached orbit without the star
 //   /vuelo/<rocket>/estrella        it completed the rocket's mission
 //   /aterrizaje/<level>/logrado|fallo
+//   /compartir/<rocket>             a flight was shared
 // A flight with no ending was abandoned. Nothing about the player is sent.
 
 const LOCAL_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/;

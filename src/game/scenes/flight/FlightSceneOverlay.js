@@ -1,6 +1,9 @@
 import { describeChallenge, getPatchTextureKey } from "../../data/rockets.js";
 import { FX_COLORS, confetti, shockwave, sparkles, transitionTo } from "../../fx/Fx.js";
+import { trackScreen } from "../../systems/Analytics.js";
 import MissionSystem from "../../systems/MissionSystem.js";
+import { buildShareText, getShareUrl, shareFlight } from "../../systems/ShareFlight.js";
+import { createShareCard } from "../../ui/shareCard.js";
 import { UI_FONT, formatSeconds } from "../../ui/theme.js";
 
 const BUTTON_WIDTH = 220;
@@ -40,6 +43,9 @@ export const flightSceneOverlayMethods = {
     this.resultPrimaryButton = this.createOverlayButton("", 0x73f7c0, () =>
       this.handleResultPrimaryAction(),
     );
+    // Phones only open the share sheet when the finger lifts, not when it lands.
+    this.resultShareButton = this.createOverlayButton("Compartir", 0xffd166, () => this.shareResult(), "pointerup");
+    this.resultShareButton.text.setFontSize(15);
     // The mission patch, pinned to the top edge of the panel like a badge.
     this.resultPatch = this.add.image(0, 0, getPatchTextureKey(this.rocketDef));
 
@@ -56,10 +62,12 @@ export const flightSceneOverlayMethods = {
       this.resultSecondaryButton.text,
       this.resultPrimaryButton.background,
       this.resultPrimaryButton.text,
+      this.resultShareButton.background,
+      this.resultShareButton.text,
     ]);
   },
 
-  createOverlayButton(label, accent, callback) {
+  createOverlayButton(label, accent, callback, event = "pointerdown") {
     const background = this.add
       .rectangle(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT, 0x1d252f, 0.96)
       .setStrokeStyle(2, accent, 0.8)
@@ -68,7 +76,7 @@ export const flightSceneOverlayMethods = {
       .text(0, 0, label, { fontFamily: UI_FONT, fontSize: "18px", color: "#f4f7fb", fontStyle: "bold" })
       .setOrigin(0.5);
 
-    background.on("pointerdown", callback);
+    background.on(event, callback);
     background.on("pointerover", () => background.setFillStyle(0x2a3542, 1));
     background.on("pointerout", () => background.setFillStyle(0x1d252f, 0.96));
     return { background, text };
@@ -136,6 +144,17 @@ export const flightSceneOverlayMethods = {
     const offset = buttonWidth / 2 + 8;
     this.layoutOverlayButton(this.resultSecondaryButton, centerX - offset, buttonY, buttonWidth, buttonHeight);
     this.layoutOverlayButton(this.resultPrimaryButton, centerX + offset, buttonY, buttonWidth, buttonHeight);
+    // In the top corner, beside the badge.
+    const shareWidth = 108;
+    const shareHeight = short ? 32 : 38;
+    const shareMargin = short ? 8 : 12;
+    this.layoutOverlayButton(
+      this.resultShareButton,
+      left + panelWidth - shareMargin - shareWidth / 2,
+      top + shareMargin + shareHeight / 2,
+      shareWidth,
+      shareHeight,
+    );
   },
 
   layoutOverlayButton(button, x, y, width, height = BUTTON_HEIGHT) {
@@ -205,6 +224,35 @@ export const flightSceneOverlayMethods = {
     this.resultOverlayVisible = true;
     this.showResultPatch(result.challenge);
     if (result.success) this.celebrateResult(result.challenge);
+    this.prepareShare(result);
+  },
+
+  // The picture is drawn ahead of time: sharing has to start with the tap.
+  prepareShare(result) {
+    this.shareUrl = getShareUrl();
+    this.shareFile = null;
+    this.sharing = false;
+    // Computers get the text in the clipboard, so they need no picture.
+    this.shareNatively = Boolean(navigator.share) && window.matchMedia("(pointer: coarse)").matches;
+    if (!this.shareNatively) return;
+    createShareCard(this, this.rocketDef, result, new URL(this.shareUrl).host).then((file) => {
+      if (this.lastResultData === result) this.shareFile = file;
+    });
+  },
+
+  async shareResult() {
+    if (this.sharing) return;
+    this.sharing = true;
+    const rocket = this.rocketDef;
+    const outcome = await shareFlight({
+      text: buildShareText(rocket, this.lastResultData, this.shareUrl),
+      file: this.shareFile,
+      native: this.shareNatively,
+    });
+    this.sharing = false;
+    if (outcome === "shared" || outcome === "copied") trackScreen(`/compartir/${rocket.id}`);
+    if (outcome === "copied") this.game.events.emit("toast", "Copiado: pégalo donde quieras");
+    if (outcome === "failed") this.game.events.emit("toast", "No se ha podido compartir");
   },
 
   // Confetti over the result card; gold and glitter on the patch when the

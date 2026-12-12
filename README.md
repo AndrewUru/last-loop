@@ -133,6 +133,7 @@ El juego publicado cuenta visitas con Vercel Web Analytics, de forma anónima y 
 
 - `/vuelo/<cohete>`: empieza un vuelo. `/vuelo/<cohete>/fallo`, `/orbita` o `/estrella`: cómo terminó. Los que no tienen final se abandonaron.
 - `/aterrizaje/<nivel>/logrado` o `/fallo`: cada intento de aterrizaje.
+- `/compartir/<cohete>`: alguien compartió su vuelo.
 
 En desarrollo y en la red local no se envía nada.
 

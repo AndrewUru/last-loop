@@ -36,6 +36,7 @@ function toggleMute() {
 }
 
 game.events.on("toggle-mute", toggleMute);
+game.events.on("toast", showToast);
 window.addEventListener("keydown", (event) => {
   if (event.key.toLowerCase() === "m" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
     toggleMute();
