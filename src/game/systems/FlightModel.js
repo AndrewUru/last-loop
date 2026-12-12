@@ -64,7 +64,8 @@ export const FLIGHT_WORLD = {
   // Degrees per second while a steer key is held. The rocket holds its
   // heading as soon as the key is released.
   baseTurnRate: 34,
-  turnResponse: 7,
+  // Smooth acceleration for fine taps; release and reversal cancel old momentum.
+  turnResponse: 10,
   dragBase: 0.006,
   dragWidthPenalty: 0.0025,
   safeLandingSpeed: 0.46,
@@ -318,9 +319,14 @@ export default class FlightModel {
 
   updateOrientation(state, dt) {
     const targetRate = state.steerInput * this.turnRate;
+    // Letting go holds the heading; changing direction responds on this tick
+    // instead of spending the next few ticks fighting the previous turn.
+    if (targetRate === 0 || targetRate * state.angularVelocity < 0) {
+      state.angularVelocity = 0;
+    }
     state.angularVelocity +=
       (targetRate - state.angularVelocity) *
-      Math.min(1, dt * FLIGHT_WORLD.turnResponse);
+      (1 - Math.exp(-dt * FLIGHT_WORLD.turnResponse));
     const maxPitchDown = state.missionPhase > 0 ? this.maxPitchDownInOrbit : this.maxPitchDown;
     state.localOrientation = clamp(
       state.localOrientation + state.angularVelocity * dt,

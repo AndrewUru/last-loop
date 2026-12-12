@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ROCKETS, getFlightOptions, getMissionPhases } from '../src/game/data/rockets.js';
 import FlightPredictor from '../src/game/systems/FlightPredictor.js';
 import FlightSimulator from '../src/game/systems/FlightSimulator.js';
+import FlightModel from '../src/game/systems/FlightModel.js';
 import { buildStages } from '../src/game/systems/Staging.js';
 
 const STEP = 1000 / 30;
@@ -158,4 +159,87 @@ test('a long background stall is bounded and does not leave a catch-up backlog',
   assert.ok(Math.abs(sim.state.time - 0.25) < 1e-8);
   sim.update(100);
   assert.ok(Math.abs(sim.state.time - 0.35) < 1e-8);
+});
+
+test('short steering taps make small corrections and release holds the heading', () => {
+  for (const rocket of ROCKETS) {
+    for (const direction of [-1, 1]) {
+      const model = new FlightModel(rocket.stats, getFlightOptions(rocket));
+      const state = model.createInitialState();
+      const initial = state.localOrientation;
+      state.steerInput = direction;
+      for (let tick = 0; tick < 12; tick += 1) model.updateOrientation(state, 1 / 120);
+      const degrees = direction * (state.localOrientation - initial) * 180 / Math.PI;
+      assert.ok(degrees > 0.5 && degrees < 3, `${rocket.id}: 100 ms tap turned ${degrees} degrees`);
+
+      const releasedHeading = state.localOrientation;
+      state.steerInput = 0;
+      for (let tick = 0; tick < 120; tick += 1) model.updateOrientation(state, 1 / 120);
+      assert.equal(state.localOrientation, releasedHeading, `${rocket.id}: drift after release`);
+      assert.equal(state.angularVelocity, 0);
+    }
+  }
+});
+
+test('reversing a held turn moves in the new direction on the next physics tick', () => {
+  for (const rocket of ROCKETS) {
+    for (const direction of [-1, 1]) {
+      const model = new FlightModel(rocket.stats);
+      const state = model.createInitialState();
+      state.steerInput = direction;
+      for (let tick = 0; tick < 60; tick += 1) model.updateOrientation(state, 1 / 120);
+      assert.ok(Math.abs(state.angularVelocity) > model.turnRate * 0.99);
+      const before = state.localOrientation;
+      state.steerInput = -direction;
+      model.updateOrientation(state, 1 / 120);
+      assert.ok((state.localOrientation - before) * direction < 0, `${rocket.id}: reversed turn`);
+    }
+  }
+});
+
+test('holding a turn respects pitch limits and can reverse away from them immediately', () => {
+  const model = new FlightModel(ROCKETS[0].stats);
+  for (const missionPhase of [0, 1]) {
+    for (const direction of [-1, 1]) {
+      const state = model.createInitialState();
+      Object.assign(state, { missionPhase, steerInput: direction });
+      for (let tick = 0; tick < 1200; tick += 1) model.updateOrientation(state, 1 / 120);
+      const limit = direction < 0 ? model.maxPitchUp : missionPhase > 0 ? model.maxPitchDownInOrbit : model.maxPitchDown;
+      assert.equal(state.localOrientation, limit);
+      assert.equal(state.angularVelocity, 0);
+      state.steerInput = -direction;
+      model.updateOrientation(state, 1 / 120);
+      assert.ok((state.localOrientation - limit) * direction < 0);
+    }
+  }
+});
+
+test('releasing steering cancels pilot momentum but preserves atmospheric gusts', () => {
+  const model = new FlightModel(ROCKETS[0].stats, { wind: 0.3 });
+  const state = model.createInitialState();
+  state.angularVelocity = model.turnRate;
+  const before = state.localOrientation;
+  model.updateOrientation(state, 1 / 120);
+  assert.equal(state.localOrientation, before);
+  model.applyWind(state, 1 / 120);
+  assert.notEqual(state.localOrientation, before);
+});
+
+test('steering, reversal and release produce the same flight across frame rates', () => {
+  const states = [15, 20, 30, 60, 144].map(fps => {
+    const sim = new FlightSimulator(ROCKETS[0].stats);
+    Object.assign(sim.state, { launched: true, altitude: 80 });
+    for (const steer of [1, 0, -1, 0]) {
+      for (let frame = 0; frame < fps; frame += 1) {
+        sim.update(1000 / fps, { engineOn: true, throttle: 1, steer });
+      }
+    }
+    assert.equal(sim.state.result, null);
+    return sim.state;
+  });
+  for (const state of states.slice(1)) {
+    for (const field of ['localOrientation', 'angularVelocity', 'altitude', 'horizontalVelocity', 'verticalVelocity', 'fuelRemaining']) {
+      assert.ok(Math.abs(state[field] - states[0][field]) < 1e-8, field);
+    }
+  }
 });

@@ -29,6 +29,7 @@ La línea de puntos marca adónde irías si soltaras el motor ahora: **verde** s
 
 ### Sensación arcade
 
+- **Giro preciso:** un toque corto corrige el rumbo; mantener pulsado acelera suavemente el giro. Al soltar se detiene el giro y, al cambiar de dirección, responde de inmediato. Las ráfagas siguen desviando el cohete en las misiones con viento.
 - **Despegue con fuerza:** sujeción en la plataforma, vibración de la cámara y una nube de humo que se extiende por el suelo. El cohete deja atrás la torre en pocos segundos.
 - **Llamas según el combustible:** queroseno naranja con humo oscuro, hidrógeno casi invisible con vapor blanco, sólidos cegadores con humo espeso y metano limpio con borde azul.
 - **Velocidad:** líneas de aire que aparecen gradualmente desde 12 km y 1,2 km/s, estrellas que pasan a distintas profundidades y un cono de vapor con estampido durante el ascenso, a partir de 20 km y 2 km/s.
