@@ -10,6 +10,25 @@ import { tr } from "../../i18n.js";
 // at the end. The flight log gathered here is what the debrief is built on.
 
 const PANEL_DEPTH = 60;
+// How far the panel fades when the rocket passes behind it anyway.
+const BEHIND_ALPHA = 0.28;
+
+// Lowest screen y the rocket may sit at so a panel that spans the middle of
+// the screen does not cover it. Unchanged when the panel is off to a side.
+export function bottomAbovePanel(safeTop, safeBottom, panel, reach, width) {
+  if (!panel) return safeBottom;
+  const middle = width / 2;
+  if (panel.x > middle + 40 || panel.x + panel.width < middle - 40) return safeBottom;
+  return Math.min(safeBottom, Math.max(safeTop + 48, panel.y - reach));
+}
+
+// Whether a circle around the rocket on screen touches the panel.
+export function rocketBehindPanel(panel, x, y, radius) {
+  if (!panel) return false;
+  const cx = Math.max(panel.x, Math.min(x, panel.x + panel.width));
+  const cy = Math.max(panel.y, Math.min(y, panel.y + panel.height));
+  return Math.hypot(x - cx, y - cy) < radius;
+}
 
 function round(value, digits = 1) {
   const factor = 10 ** digits;
@@ -29,6 +48,12 @@ export const flightSceneCommsMethods = {
       .setDepth(PANEL_DEPTH + 1);
     this.commsObjects = [this.commsPanel, this.commsLabel, this.commsText];
     this.commsObjects.forEach((obj) => obj.setAlpha(0));
+    // The message fades in and out through commsFade; commsDim lowers it
+    // while the rocket is behind it, and commsAvoid makes room for it.
+    this.commsFade = { v: 0 };
+    this.commsDim = 1;
+    this.commsAvoid = 0;
+    this.commsBounds = null;
 
     this.missionControl = new MissionControl({
       audio: this.audio,
@@ -74,6 +99,22 @@ export const flightSceneCommsMethods = {
     this.commsPanel.fillRect(x, y + 8, 3, panelHeight - 16);
     this.commsLabel.setPosition(x + 14, y + 8);
     this.commsText.setPosition(x + 14, y + 24);
+    this.commsBounds = { x, y, width: panelWidth, height: panelHeight };
+  },
+
+  // The panel while a message is on screen, for the camera to keep clear of.
+  getCommsObstacle() {
+    return this.commsFade?.v > 0.02 ? this.commsBounds : null;
+  },
+
+  // After the camera has moved: fade the panel if the rocket is still behind it.
+  updateCommsVisibility(delta, rocketX, rocketY, radius) {
+    if (!this.commsFade) return;
+    const behind = rocketBehindPanel(this.getCommsObstacle(), rocketX, rocketY, radius);
+    const k = 1 - Math.exp(-delta / 140);
+    this.commsDim += ((behind ? BEHIND_ALPHA : 1) - this.commsDim) * k;
+    const alpha = this.commsFade.v * this.commsDim;
+    this.commsObjects.forEach((obj) => obj.setAlpha(alpha));
   },
 
   showTransmission(text, ai) {
@@ -85,8 +126,9 @@ export const flightSceneCommsMethods = {
     this.commsText.setText("");
     this.layoutComms();
     let height = this.commsText.height;
-    this.tweens.killTweensOf(this.commsObjects);
-    this.commsObjects.forEach((obj) => obj.setAlpha(1));
+    this.tweens.killTweensOf(this.commsFade);
+    this.commsFade.v = 1;
+    this.commsObjects.forEach((obj) => obj.setAlpha(this.commsDim));
     this.commsTyping = this.time.addEvent({
       delay: 28,
       repeat: text.length - 1,
@@ -101,7 +143,7 @@ export const flightSceneCommsMethods = {
       },
     });
     const hold = Math.max(4500, text.split(/\s+/).length * 420 + 1500);
-    this.tweens.add({ targets: this.commsObjects, alpha: 0, delay: hold, duration: 600 });
+    this.tweens.add({ targets: this.commsFade, v: 0, delay: hold, duration: 600 });
   },
 
   // How this pilot flies, so Control never names a key that is not there.

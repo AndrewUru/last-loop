@@ -72,3 +72,23 @@ test('a useful local report is visible while AI is pending and survives an unava
   assert.equal(updates[1].text, updates[0].text);
   assert.equal(updates[1].ai, false);
 });
+
+test('on an upright phone the rocket is framed above the Mission Control panel', async () => {
+  const { bottomAbovePanel } = await import('../src/game/scenes/flight/FlightSceneComms.js');
+  const panel = { x: 10, y: 470, width: 340, height: 110 };
+  assert.equal(bottomAbovePanel(320, 670, panel, 30, 360), 440);
+  // Never squeezes the view to nothing under a tall HUD.
+  assert.equal(bottomAbovePanel(450, 670, panel, 30, 360), 498);
+  // A panel off to the side (desktop, bottom left) leaves the framing alone.
+  assert.equal(bottomAbovePanel(200, 1030, { x: 16, y: 900, width: 440, height: 90 }, 30, 1600), 1030);
+  assert.equal(bottomAbovePanel(320, 670, null, 30, 360), 670);
+});
+
+test('the panel only counts as covering the rocket when they touch on screen', async () => {
+  const { rocketBehindPanel } = await import('../src/game/scenes/flight/FlightSceneComms.js');
+  const panel = { x: 10, y: 470, width: 340, height: 110 };
+  assert.equal(rocketBehindPanel(panel, 180, 520, 20), true);
+  assert.equal(rocketBehindPanel(panel, 180, 440, 20), false);
+  assert.equal(rocketBehindPanel(panel, 180, 455, 20), true);
+  assert.equal(rocketBehindPanel(null, 180, 520, 20), false);
+});
