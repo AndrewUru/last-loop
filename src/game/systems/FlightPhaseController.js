@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 export const FLIGHT_PHASES = {
   PAD: "pad",
   ASCENT: "ascent",
@@ -12,16 +13,16 @@ export const FLIGHT_PHASES = {
 };
 
 const PHASE_LABELS = {
-  [FLIGHT_PHASES.PAD]: "En la plataforma",
-  [FLIGHT_PHASES.ASCENT]: "Ascenso",
-  [FLIGHT_PHASES.ORBIT_PUSH]: "Inserción orbital",
-  [FLIGHT_PHASES.ORBIT]: "En órbita",
-  [FLIGHT_PHASES.RAISE]: "Hacia la órbita alta",
-  [FLIGHT_PHASES.ESCAPE_BURN]: "Inyección lunar",
-  [FLIGHT_PHASES.REENTRY]: "Reentrada",
-  [FLIGHT_PHASES.CRASHED]: "Estrellado",
-  [FLIGHT_PHASES.ESCAPED]: "Perdido en el espacio",
-  [FLIGHT_PHASES.NO_FUEL]: "Sin combustible",
+  [FLIGHT_PHASES.PAD]: tr("En la plataforma", "On the pad"),
+  [FLIGHT_PHASES.ASCENT]: tr("Ascenso", "Ascent"),
+  [FLIGHT_PHASES.ORBIT_PUSH]: tr("Inserción orbital", "Orbit insertion"),
+  [FLIGHT_PHASES.ORBIT]: tr("En órbita", "In orbit"),
+  [FLIGHT_PHASES.RAISE]: tr("Hacia la órbita alta", "To high orbit"),
+  [FLIGHT_PHASES.ESCAPE_BURN]: tr("Inyección lunar", "Lunar injection"),
+  [FLIGHT_PHASES.REENTRY]: tr("Reentrada", "Re-entry"),
+  [FLIGHT_PHASES.CRASHED]: tr("Estrellado", "Crashed"),
+  [FLIGHT_PHASES.ESCAPED]: tr("Perdido en el espacio", "Lost in space"),
+  [FLIGHT_PHASES.NO_FUEL]: tr("Sin combustible", "Out of fuel"),
 };
 
 export function getPhaseLabel(phaseId) {
@@ -51,8 +52,8 @@ export default class FlightPhaseController {
           state,
           FLIGHT_PHASES.CRASHED,
           state.peakAltitude >= world.reentryMinPeak
-            ? "La reentrada fue demasiado rápida. Enciende el motor apuntando hacia arriba para frenar antes del suelo."
-            : "El cohete cayó antes de entrar en órbita. Sigue la flecha: sube recto y luego gira hacia la derecha.",
+            ? tr("La reentrada fue demasiado rápida. Enciende el motor apuntando hacia arriba para frenar antes del suelo.", "Re-entry was too fast. Fire the engine pointing up to brake before the ground.")
+            : tr("El cohete cayó antes de entrar en órbita. Sigue la flecha: sube recto y luego gira hacia la derecha.", "The rocket fell before reaching orbit. Follow the arrow: climb straight, then turn right."),
         );
       }
 
@@ -126,7 +127,7 @@ export default class FlightPhaseController {
       return this.fail(
         state,
         FLIGHT_PHASES.ESCAPED,
-        "Subiste demasiado y el cohete se perdió en el espacio. Gira antes para ganar velocidad lateral en vez de altura.",
+        tr("Subiste demasiado y el cohete se perdió en el espacio. Gira antes para ganar velocidad lateral en vez de altura.", "You climbed too high and drifted off into space. Turn earlier to gain sideways speed instead of height."),
       );
     }
 
@@ -141,8 +142,8 @@ export default class FlightPhaseController {
           state,
           FLIGHT_PHASES.NO_FUEL,
           inOrbit
-            ? "Te quedaste sin combustible antes de terminar la misión. Separa las etapas a tiempo y no gastes de más."
-            : "Se acabó el combustible antes de alcanzar la velocidad orbital. Separa cada etapa en cuanto se vacíe.",
+            ? tr("Te quedaste sin combustible antes de terminar la misión. Separa las etapas a tiempo y no gastes de más.", "You ran out of fuel before finishing the mission. Drop stages on time and don't overspend.")
+            : tr("Se acabó el combustible antes de alcanzar la velocidad orbital. Separa cada etapa en cuanto se vacíe.", "Fuel ran out before orbital speed. Drop each stage as soon as it's empty."),
         );
       }
     } else {
@@ -150,7 +151,7 @@ export default class FlightPhaseController {
     }
 
     if (state.time >= world.missionTimeout) {
-      return this.fail(state, FLIGHT_PHASES.NO_FUEL, "Se acabó el tiempo de la misión.");
+      return this.fail(state, FLIGHT_PHASES.NO_FUEL, tr("Se acabó el tiempo de la misión.", "Mission time ran out."));
     }
 
     if (!state.launched) {
@@ -195,12 +196,12 @@ export default class FlightPhaseController {
     state.result = "success";
     if (goal.type === "raise") {
       state.finalOrbitAltitude = goal.altitude;
-      state.reason = `¡Órbita alta alcanzada a ${goal.altitude} km! Misión completada.`;
+      state.reason = tr(`¡Órbita alta alcanzada a ${goal.altitude} km! Misión completada.`, `High orbit reached at ${goal.altitude} km! Mission complete.`);
     } else if (goal.type === "escape") {
       state.escaping = true;
-      state.reason = "¡Rumbo a la Luna! La última etapa te ha lanzado fuera de la órbita.";
+      state.reason = tr("¡Rumbo a la Luna! La última etapa te ha lanzado fuera de la órbita.", "Bound for the Moon! Your last stage has flung you out of orbit.");
     } else {
-      state.reason = "¡Órbita estable! El cohete ya no cae: gira alrededor del planeta.";
+      state.reason = tr("¡Órbita estable! El cohete ya no cae: gira alrededor del planeta.", "Stable orbit! The rocket no longer falls: it's circling the planet.");
     }
     return this.setPhase(state, FLIGHT_PHASES.ORBIT);
   }

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { tr, formatDecimal } from "../../i18n.js";
 
 // The player's own zoom on top of the automatic camera: the camera keeps
 // framing the rocket, and this multiplies how close it is.
@@ -93,7 +94,7 @@ export const flightSceneZoomMethods = {
     }
     const hud = this.hud.panelBounds;
     this.zoomLabel
-      .setText(this.userZoom === 1 ? "Zoom normal" : `Zoom ×${this.userZoom.toFixed(1).replace(".", ",")}`)
+      .setText(this.userZoom === 1 ? tr("Zoom normal", "Normal zoom") : `Zoom ×${formatDecimal(this.userZoom)}`)
       .setPosition(width - 16, hud ? hud.y + hud.height + 12 : 16)
       .setAlpha(1);
     this.tweens.killTweensOf(this.zoomLabel);

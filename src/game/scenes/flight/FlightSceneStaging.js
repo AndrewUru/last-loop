@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { getRocketTextureKey } from "../../data/rockets.js";
 import { shockwave, sparkles } from "../../fx/Fx.js";
 import { ROCKET_CELL_SIZE } from "./FlightSceneConstants.js";
+import { tr } from "../../i18n.js";
 
 // The rocket on screen, built from pieces of its artwork: one group of
 // cropped images per stage plus the payload on top. Dropping a stage turns
@@ -167,7 +168,11 @@ export const flightSceneStagingMethods = {
   showStageBanner(index, state) {
     const stages = this.rocketDef.stages || [];
     const next = stages[state.stage];
-    this.flashBanner(`Separación · ${stages[index]?.name || "etapa"}`, next ? `Ahora: ${next.name}` : "", "#ffe0a8");
+    this.flashBanner(
+      `${tr("Separación", "Separation")} · ${stages[index]?.name || tr("etapa", "stage")}`,
+      next ? `${tr("Ahora", "Now")}: ${next.name}` : "",
+      "#ffe0a8",
+    );
   },
 
   // Big centred text in screen space that fades out on its own.

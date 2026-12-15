@@ -5,6 +5,7 @@ import { buildChallengeUrl } from "../../systems/FlightChallenge.js";
 import { buildFlightReport } from "../../systems/FlightReport.js";
 import { createShareCard } from "../../ui/shareCard.js";
 import FlightReportView from "../../ui/FlightReportView.js";
+import { tr } from "../../i18n.js";
 
 export const flightSceneOverlayMethods = {
   createMissionOverlay() {
@@ -57,8 +58,8 @@ export const flightSceneOverlayMethods = {
     this.sharing = false;
     report?.setShareBusy(false);
     if (outcome === "shared" || outcome === "copied") trackScreen(`/compartir/${rocket.id}`);
-    if (outcome === "copied") report?.announce("Reto copiado. Pégalo en tu conversación favorita.");
-    if (outcome === "failed") report?.announce("No se pudo compartir. Puedes guardar la tarjeta e intentarlo de nuevo.");
+    if (outcome === "copied") report?.announce(tr("Reto copiado. Pégalo en tu conversación favorita.", "Challenge copied. Paste it in your favorite chat."));
+    if (outcome === "failed") report?.announce(tr("No se pudo compartir. Puedes guardar la tarjeta e intentarlo de nuevo.", "Couldn't share. You can save the card and try again."));
   },
 
   downloadResultCard() {
@@ -72,7 +73,7 @@ export const flightSceneOverlayMethods = {
     link.remove();
     // Let the browser consume the download before releasing the blob URL.
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    this.resultReport?.announce("Tarjeta lista para guardar y compartir.");
+    this.resultReport?.announce(tr("Tarjeta lista para guardar y compartir.", "Card ready to save and share."));
   },
 
   handleResultPrimaryAction() {

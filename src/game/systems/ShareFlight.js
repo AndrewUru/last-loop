@@ -1,4 +1,5 @@
 import { isCountedHost } from "./Analytics.js";
+import { tr } from "../i18n.js";
 
 // Sharing a flight: the message, and handing it to the phone's share sheet
 // (with a picture of the flight) or to the clipboard on a computer.
@@ -14,10 +15,10 @@ export function getShareUrl(location = window.location) {
 export function buildShareText(rocket, result, url) {
   const { achieved, orbited } = result.challenge;
   const message = achieved
-    ? `🚀 ¡Misión cumplida en Last Loop! «${rocket.challenge.title}» con el ${rocket.name} en ${Math.round(result.time)} s. ¿Puedes superarme?`
+    ? tr(`🚀 ¡Misión cumplida en Last Loop! «${rocket.challenge.title}» con el ${rocket.name} en ${Math.round(result.time)} s. ¿Puedes superarme?`, `🚀 Mission complete in Last Loop! “${rocket.challenge.title}” with the ${rocket.name} in ${Math.round(result.time)} s. Can you beat me?`)
     : orbited
-      ? `🛰️ ¡He llegado a la órbita con el ${rocket.name} en Last Loop! ¿Puedes superarme?`
-      : `💥 Me he quedado a ${Math.round(result.maxAltitude)} km de altura con el ${rocket.name} en Last Loop. ¿Llegas tú a la órbita?`;
+      ? tr(`🛰️ ¡He llegado a la órbita con el ${rocket.name} en Last Loop! ¿Puedes superarme?`, `🛰️ I made it to orbit with the ${rocket.name} in Last Loop! Can you beat me?`)
+      : tr(`💥 Me he quedado a ${Math.round(result.maxAltitude)} km de altura con el ${rocket.name} en Last Loop. ¿Llegas tú a la órbita?`, `💥 I topped out at ${Math.round(result.maxAltitude)} km with the ${rocket.name} in Last Loop. Can you make orbit?`);
   return `${message}\n${url}`;
 }
 

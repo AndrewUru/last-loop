@@ -1,3 +1,5 @@
+import { tr, formatDecimal } from "../i18n.js";
+
 const SELECTED_KEY = "last-loop-rocket";
 
 // The rockets the hangar offers, in unlock order. Reaching orbit with a rocket
@@ -40,27 +42,27 @@ export const ROCKETS = [
     id: "soyuz",
     name: "Soyuz",
     year: 1966,
-    country: "URSS",
+    country: tr("URSS", "USSR"),
     realHeight: 50,
-    fact: "Desde 1966 ha volado más veces que ningún otro cohete de la historia.",
+    fact: tr("Desde 1966 ha volado más veces que ningún otro cohete de la historia.", "Flying since 1966, it has launched more times than any other rocket in history."),
     height: 7.5,
     engines: [{ x: -0.3, fuel: "kerosene" }, { x: 0, fuel: "kerosene" }, { x: 0.3, fuel: "kerosene" }],
     stats: { mass: 50, fuel: 120, fuelUse: 1.65, twr: 1.6, controlAuthority: 0.1, dragReduction: 0, width: 2 },
     stages: [
-      { name: "Propulsores laterales", kind: "boosters", fuel: 0.38, dry: 0.3, time: 30, art: [[0, 0.53, 0.38, 1], [0.62, 0.53, 1, 1]], engines: [{ x: -0.3, fuel: "kerosene" }, { x: 0, fuel: "kerosene" }, { x: 0.3, fuel: "kerosene" }] },
-      { name: "Etapa central", kind: "core", fuel: 0.42, dry: 0.3, time: 30, twr: 1.1, art: [[0.38, 0.45, 0.62, 1], [0, 0.45, 0.38, 0.53], [0.62, 0.45, 1, 0.53]], engines: [{ x: 0, fuel: "kerosene" }] },
-      { name: "Etapa superior", kind: "upper", fuel: 0.2, dry: 0.15, time: 35, twr: 0.9, art: [[0, 0.3, 1, 0.45]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Propulsores laterales", "Side boosters"), kind: "boosters", fuel: 0.38, dry: 0.3, time: 30, art: [[0, 0.53, 0.38, 1], [0.62, 0.53, 1, 1]], engines: [{ x: -0.3, fuel: "kerosene" }, { x: 0, fuel: "kerosene" }, { x: 0.3, fuel: "kerosene" }] },
+      { name: tr("Etapa central", "Core stage"), kind: "core", fuel: 0.42, dry: 0.3, time: 30, twr: 1.1, art: [[0.38, 0.45, 0.62, 1], [0, 0.45, 0.38, 0.53], [0.62, 0.45, 1, 0.53]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Etapa superior", "Upper stage"), kind: "upper", fuel: 0.2, dry: 0.15, time: 35, twr: 0.9, art: [[0, 0.3, 1, 0.45]], engines: [{ x: 0, fuel: "kerosene" }] },
     ],
     payloadArt: [[0, 0, 1, 0.3]],
-    challenge: { title: "Primera órbita" },
+    challenge: { title: tr("Primera órbita", "First Orbit") },
   },
   {
     id: "saturn-v",
-    name: "Saturno V",
+    name: tr("Saturno V", "Saturn V"),
     year: 1967,
-    country: "EE. UU.",
+    country: tr("EE. UU.", "USA"),
     realHeight: 111,
-    fact: "El cohete del programa Apolo: llevó a 24 astronautas hasta la Luna.",
+    fact: tr("El cohete del programa Apolo: llevó a 24 astronautas hasta la Luna.", "The Apollo program's rocket: it carried 24 astronauts to the Moon."),
     height: 10.5,
     engines: [{ x: 0, fuel: "kerosene" }],
     stats: { mass: 100, fuel: 300, fuelUse: 2.2, twr: 1.3, controlAuthority: 0, dragReduction: 0.2, width: 2 },
@@ -70,91 +72,91 @@ export const ROCKETS = [
       { name: "S-IVB", kind: "upper", fuel: 0.18, dry: 0.1, time: 50, twr: 0.8, art: [[0, 0.27, 1, 0.4]], engines: [{ x: 0, fuel: "hydrogen" }] },
     ],
     payloadArt: [[0, 0, 1, 0.27]],
-    challenge: { title: "Rumbo a la Luna", goal: { type: "escape", speed: 10 } },
+    challenge: { title: tr("Rumbo a la Luna", "Bound for the Moon"), goal: { type: "escape", speed: 10 } },
   },
   {
     id: "shuttle",
-    name: "Transbordador espacial",
+    name: tr("Transbordador espacial", "Space Shuttle"),
     shortName: "Shuttle",
     year: 1981,
-    country: "EE. UU.",
+    country: tr("EE. UU.", "USA"),
     realHeight: 56,
-    fact: "Despegaba como un cohete y aterrizaba como un avión.",
+    fact: tr("Despegaba como un cohete y aterrizaba como un avión.", "It launched like a rocket and landed like a plane."),
     height: 8,
     engines: [{ x: -0.29, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.29, fuel: "solid" }],
     stats: { mass: 80, fuel: 170, fuelUse: 2.6, twr: 1.95, controlAuthority: 0.15, dragReduction: 0, width: 3 },
     stages: [
-      { name: "Propulsores sólidos", kind: "boosters", fuel: 0.45, dry: 0.35, time: 30, art: [[0, 0.18, 0.23, 1], [0.77, 0.18, 1, 1]], engines: [{ x: -0.29, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.29, fuel: "solid" }] },
-      { name: "Orbitador y tanque", kind: "core", fuel: 0.55, dry: 0.2, time: 75, twr: 1.0, art: [], engines: [{ x: 0, fuel: "hydrogen" }] },
+      { name: tr("Propulsores sólidos", "Solid boosters"), kind: "boosters", fuel: 0.45, dry: 0.35, time: 30, art: [[0, 0.18, 0.23, 1], [0.77, 0.18, 1, 1]], engines: [{ x: -0.29, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.29, fuel: "solid" }] },
+      { name: tr("Orbitador y tanque", "Orbiter and tank"), kind: "core", fuel: 0.55, dry: 0.2, time: 75, twr: 1.0, art: [], engines: [{ x: 0, fuel: "hydrogen" }] },
     ],
     payloadArt: [[0.23, 0, 0.77, 1], [0, 0, 0.23, 0.18], [0.77, 0, 1, 0.18]],
-    challenge: { title: "Misión Hubble", targets: { kind: "parts", count: 4 }, goal: { type: "raise", altitude: 300 } },
+    challenge: { title: tr("Misión Hubble", "Hubble Mission"), targets: { kind: "parts", count: 4 }, goal: { type: "raise", altitude: 300 } },
   },
   {
     id: "energia",
-    name: "Energía",
+    name: tr("Energía", "Energia"),
     year: 1987,
-    country: "URSS",
+    country: tr("URSS", "USSR"),
     realHeight: 59,
-    fact: "Lanzó el Buran, el transbordador soviético que voló una sola vez y sin tripulación.",
+    fact: tr("Lanzó el Buran, el transbordador soviético que voló una sola vez y sin tripulación.", "It launched Buran, the Soviet shuttle that flew only once, with no crew aboard."),
     height: 8.5,
     engines: [{ x: -0.33, fuel: "kerosene" }, { x: 0, fuel: "hydrogen" }, { x: 0.33, fuel: "kerosene" }],
     stats: { mass: 110, fuel: 260, fuelUse: 2.4, twr: 1.8, controlAuthority: 0.05, dragReduction: 0.1, width: 2.5 },
     stages: [
-      { name: "Propulsores laterales", kind: "boosters", fuel: 0.45, dry: 0.35, time: 32, art: [[0, 0.33, 0.3, 1], [0.7, 0.33, 1, 1]], engines: [{ x: -0.33, fuel: "kerosene" }, { x: 0, fuel: "hydrogen" }, { x: 0.33, fuel: "kerosene" }] },
-      { name: "Etapa central", kind: "core", fuel: 0.55, dry: 0.25, time: 70, twr: 1.0, art: [], engines: [{ x: 0, fuel: "hydrogen" }] },
+      { name: tr("Propulsores laterales", "Side boosters"), kind: "boosters", fuel: 0.45, dry: 0.35, time: 32, art: [[0, 0.33, 0.3, 1], [0.7, 0.33, 1, 1]], engines: [{ x: -0.33, fuel: "kerosene" }, { x: 0, fuel: "hydrogen" }, { x: 0.33, fuel: "kerosene" }] },
+      { name: tr("Etapa central", "Core stage"), kind: "core", fuel: 0.55, dry: 0.25, time: 70, twr: 1.0, art: [], engines: [{ x: 0, fuel: "hydrogen" }] },
     ],
     payloadArt: [[0.3, 0, 0.7, 1], [0, 0, 0.3, 0.33], [0.7, 0, 1, 0.33]],
-    challenge: { title: "Tormenta en Baikonur", wind: 0.6, goal: { type: "raise", altitude: 280 } },
+    challenge: { title: tr("Tormenta en Baikonur", "Storm over Baikonur"), wind: 0.6, goal: { type: "raise", altitude: 280 } },
   },
   {
     id: "ariane-5",
     name: "Ariane 5",
     year: 1996,
-    country: "Europa",
+    country: tr("Europa", "Europe"),
     realHeight: 52,
-    fact: "Lanzó el telescopio James Webb con tanta precisión que le alargó la vida.",
+    fact: tr("Lanzó el telescopio James Webb con tanta precisión que le alargó la vida.", "It launched the James Webb telescope so precisely that it extended its lifetime."),
     height: 8,
     engines: [{ x: -0.34, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.34, fuel: "solid" }],
     stats: { mass: 70, fuel: 190, fuelUse: 2, twr: 1.7, controlAuthority: 0.15, dragReduction: 0.2, width: 2 },
     stages: [
-      { name: "Propulsores sólidos", kind: "boosters", fuel: 0.45, dry: 0.35, time: 30, art: [[0, 0.4, 0.3, 1], [0.7, 0.4, 1, 1]], engines: [{ x: -0.34, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.34, fuel: "solid" }] },
-      { name: "Etapa principal", kind: "core", fuel: 0.4, dry: 0.25, time: 35, twr: 1.0, art: [[0.3, 0.32, 0.7, 1], [0, 0.32, 0.3, 0.4], [0.7, 0.32, 1, 0.4]], engines: [{ x: 0, fuel: "hydrogen" }] },
-      { name: "Etapa superior", kind: "upper", fuel: 0.15, dry: 0.1, time: 45, twr: 0.8, art: [[0, 0.27, 1, 0.32]], engines: [{ x: 0, fuel: "hydrogen" }] },
+      { name: tr("Propulsores sólidos", "Solid boosters"), kind: "boosters", fuel: 0.45, dry: 0.35, time: 30, art: [[0, 0.4, 0.3, 1], [0.7, 0.4, 1, 1]], engines: [{ x: -0.34, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.34, fuel: "solid" }] },
+      { name: tr("Etapa principal", "Main stage"), kind: "core", fuel: 0.4, dry: 0.25, time: 35, twr: 1.0, art: [[0.3, 0.32, 0.7, 1], [0, 0.32, 0.3, 0.4], [0.7, 0.32, 1, 0.4]], engines: [{ x: 0, fuel: "hydrogen" }] },
+      { name: tr("Etapa superior", "Upper stage"), kind: "upper", fuel: 0.15, dry: 0.1, time: 45, twr: 0.8, art: [[0, 0.27, 1, 0.32]], engines: [{ x: 0, fuel: "hydrogen" }] },
     ],
     payloadArt: [[0, 0, 1, 0.27]],
-    challenge: { title: "Carga delicada", maxQ: { from: 10, to: 35, speed: 2 }, goal: { type: "raise", altitude: 340 } },
+    challenge: { title: tr("Carga delicada", "Fragile Cargo"), maxQ: { from: 10, to: 35, speed: 2 }, goal: { type: "raise", altitude: 340 } },
   },
   {
     id: "falcon-9",
     name: "Falcon 9",
     year: 2010,
-    country: "EE. UU.",
+    country: tr("EE. UU.", "USA"),
     realHeight: 70,
-    fact: "Su primera etapa vuelve a la Tierra y aterriza de pie para volar otra vez.",
+    fact: tr("Su primera etapa vuelve a la Tierra y aterriza de pie para volar otra vez.", "Its first stage flies back to Earth and lands upright to fly again."),
     height: 9,
     engines: [{ x: 0, fuel: "kerosene" }],
     stats: { mass: 55, fuel: 190, fuelUse: 1.7, twr: 2, controlAuthority: 0.3, dragReduction: 0.3, width: 1 },
     stages: [
-      { name: "Primera etapa", kind: "core", fuel: 0.72, dry: 0.5, time: 35, art: [[0, 0.31, 1, 1]], engines: [{ x: 0, fuel: "kerosene" }] },
-      { name: "Segunda etapa", kind: "upper", fuel: 0.28, dry: 0.15, time: 50, twr: 0.9, art: [[0, 0.24, 1, 0.31]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Primera etapa", "First stage"), kind: "core", fuel: 0.72, dry: 0.5, time: 35, art: [[0, 0.31, 1, 1]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Segunda etapa", "Second stage"), kind: "upper", fuel: 0.28, dry: 0.15, time: 50, twr: 0.9, art: [[0, 0.24, 1, 0.31]], engines: [{ x: 0, fuel: "kerosene" }] },
     ],
     payloadArt: [[0, 0, 1, 0.24]],
-    challenge: { title: "Noche en Cabo Cañaveral", night: true, minFuel: 12, goal: { type: "raise", altitude: 260 } },
+    challenge: { title: tr("Noche en Cabo Cañaveral", "Night at Cape Canaveral"), night: true, minFuel: 12, goal: { type: "raise", altitude: 260 } },
   },
   {
     id: "electron",
     name: "Electron",
     year: 2017,
-    country: "Nueva Zelanda",
+    country: tr("Nueva Zelanda", "New Zealand"),
     realHeight: 18,
-    fact: "Sus motores están impresos en 3D y sus bombas funcionan con baterías.",
+    fact: tr("Sus motores están impresos en 3D y sus bombas funcionan con baterías.", "Its engines are 3D-printed and its pumps run on batteries."),
     height: 5,
     engines: [{ x: 0, fuel: "kerosene" }],
     stats: { mass: 20, fuel: 70, fuelUse: 1.2, twr: 2.2, controlAuthority: 0.4, dragReduction: 0.3, width: 1 },
     stages: [
-      { name: "Primera etapa", kind: "core", fuel: 0.72, dry: 0.5, time: 30, art: [[0, 0.33, 1, 1]], engines: [{ x: 0, fuel: "kerosene" }] },
-      { name: "Segunda etapa", kind: "upper", fuel: 0.28, dry: 0.15, time: 35, twr: 0.9, art: [[0, 0.21, 1, 0.33]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Primera etapa", "First stage"), kind: "core", fuel: 0.72, dry: 0.5, time: 30, art: [[0, 0.33, 1, 1]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Segunda etapa", "Second stage"), kind: "upper", fuel: 0.28, dry: 0.15, time: 35, twr: 0.9, art: [[0, 0.21, 1, 0.33]], engines: [{ x: 0, fuel: "kerosene" }] },
     ],
     payloadArt: [[0, 0, 1, 0.21]],
     challenge: { title: "Slalom", targets: { kind: "rings", count: 5 } },
@@ -164,54 +166,54 @@ export const ROCKETS = [
     name: "Falcon Heavy",
     shortName: "F. Heavy",
     year: 2018,
-    country: "EE. UU.",
+    country: tr("EE. UU.", "USA"),
     realHeight: 70,
-    fact: "En su primer vuelo envió un coche descapotable rojo rumbo a Marte.",
+    fact: tr("En su primer vuelo envió un coche descapotable rojo rumbo a Marte.", "On its first flight it sent a red convertible on its way to Mars."),
     height: 9,
     engines: [{ x: -0.32, fuel: "kerosene" }, { x: 0, fuel: "kerosene" }, { x: 0.32, fuel: "kerosene" }],
     stats: { mass: 110, fuel: 330, fuelUse: 2.7, twr: 2.3, controlAuthority: 0.2, dragReduction: 0.2, width: 2.5 },
     stages: [
-      { name: "Propulsores laterales", kind: "boosters", fuel: 0.45, dry: 0.4, time: 28, art: [[0, 0.36, 0.33, 1], [0.67, 0.36, 1, 1]], engines: [{ x: -0.32, fuel: "kerosene" }, { x: 0, fuel: "kerosene" }, { x: 0.32, fuel: "kerosene" }] },
-      { name: "Núcleo central", kind: "core", fuel: 0.35, dry: 0.2, time: 28, twr: 1.1, art: [[0.33, 0.36, 0.67, 1]], engines: [{ x: 0, fuel: "kerosene" }] },
-      { name: "Segunda etapa", kind: "upper", fuel: 0.2, dry: 0.1, time: 50, twr: 0.9, art: [[0, 0.27, 1, 0.36]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Propulsores laterales", "Side boosters"), kind: "boosters", fuel: 0.45, dry: 0.4, time: 28, art: [[0, 0.36, 0.33, 1], [0.67, 0.36, 1, 1]], engines: [{ x: -0.32, fuel: "kerosene" }, { x: 0, fuel: "kerosene" }, { x: 0.32, fuel: "kerosene" }] },
+      { name: tr("Núcleo central", "Center core"), kind: "core", fuel: 0.35, dry: 0.2, time: 28, twr: 1.1, art: [[0.33, 0.36, 0.67, 1]], engines: [{ x: 0, fuel: "kerosene" }] },
+      { name: tr("Segunda etapa", "Second stage"), kind: "upper", fuel: 0.2, dry: 0.1, time: 50, twr: 0.9, art: [[0, 0.27, 1, 0.36]], engines: [{ x: 0, fuel: "kerosene" }] },
     ],
     payloadArt: [[0, 0, 1, 0.27]],
-    challenge: { title: "Encendido único", singleBurn: true },
+    challenge: { title: tr("Encendido único", "Single Burn"), singleBurn: true },
   },
   {
     id: "sls",
     name: "SLS",
     year: 2022,
-    country: "EE. UU.",
+    country: tr("EE. UU.", "USA"),
     realHeight: 98,
-    fact: "Lanzó la nave Orion de Artemis I, que viajó alrededor de la Luna sin tripulación.",
+    fact: tr("Lanzó la nave Orion de Artemis I, que viajó alrededor de la Luna sin tripulación.", "It launched Artemis I's Orion capsule, which flew around the Moon uncrewed."),
     height: 10,
     engines: [{ x: -0.35, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.35, fuel: "solid" }],
     stats: { mass: 130, fuel: 360, fuelUse: 2.6, twr: 1.6, controlAuthority: 0.1, dragReduction: 0.3, width: 2 },
     stages: [
-      { name: "Propulsores sólidos", kind: "boosters", fuel: 0.4, dry: 0.35, time: 28, art: [[0, 0.47, 0.3, 1], [0.7, 0.47, 1, 1]], engines: [{ x: -0.35, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.35, fuel: "solid" }] },
-      { name: "Etapa central", kind: "core", fuel: 0.45, dry: 0.3, time: 35, twr: 1.0, art: [[0.3, 0.25, 0.7, 1], [0, 0.25, 0.3, 0.47], [0.7, 0.25, 1, 0.47]], engines: [{ x: 0, fuel: "hydrogen" }] },
-      { name: "Etapa superior", kind: "upper", fuel: 0.15, dry: 0.1, time: 45, twr: 0.7, art: [[0, 0.17, 1, 0.25]], engines: [{ x: 0, fuel: "hydrogen" }] },
+      { name: tr("Propulsores sólidos", "Solid boosters"), kind: "boosters", fuel: 0.4, dry: 0.35, time: 28, art: [[0, 0.47, 0.3, 1], [0.7, 0.47, 1, 1]], engines: [{ x: -0.35, fuel: "solid" }, { x: 0, fuel: "hydrogen" }, { x: 0.35, fuel: "solid" }] },
+      { name: tr("Etapa central", "Core stage"), kind: "core", fuel: 0.45, dry: 0.3, time: 35, twr: 1.0, art: [[0.3, 0.25, 0.7, 1], [0, 0.25, 0.3, 0.47], [0.7, 0.25, 1, 0.47]], engines: [{ x: 0, fuel: "hydrogen" }] },
+      { name: tr("Etapa superior", "Upper stage"), kind: "upper", fuel: 0.15, dry: 0.1, time: 45, twr: 0.7, art: [[0, 0.17, 1, 0.25]], engines: [{ x: 0, fuel: "hydrogen" }] },
     ],
     payloadArt: [[0, 0, 1, 0.17]],
-    challenge: { title: "Campo de escombros", hazards: 7, goal: { type: "escape", speed: 10.5 } },
+    challenge: { title: tr("Campo de escombros", "Debris Field"), hazards: 7, goal: { type: "escape", speed: 10.5 } },
   },
   {
     id: "starship",
     name: "Starship",
     year: 2023,
-    country: "EE. UU.",
+    country: tr("EE. UU.", "USA"),
     realHeight: 121,
-    fact: "El cohete más grande y potente jamás construido.",
+    fact: tr("El cohete más grande y potente jamás construido.", "The largest and most powerful rocket ever built."),
     height: 11,
     engines: [{ x: 0, fuel: "methane" }],
     stats: { mass: 120, fuel: 330, fuelUse: 2.6, twr: 2.6, controlAuthority: 0.25, dragReduction: 0.3, width: 1.5 },
     stages: [
       { name: "Super Heavy", kind: "core", fuel: 0.7, dry: 0.55, time: 28, art: [[0, 0.42, 1, 1]], engines: [{ x: 0, fuel: "methane" }] },
-      { name: "Nave Starship", kind: "upper", fuel: 0.3, dry: 0.3, time: 60, twr: 1.0, art: [], engines: [{ x: 0, fuel: "methane" }] },
+      { name: tr("Nave Starship", "Starship ship"), kind: "upper", fuel: 0.3, dry: 0.3, time: 60, twr: 1.0, art: [], engines: [{ x: 0, fuel: "methane" }] },
     ],
     payloadArt: [[0, 0, 1, 0.42]],
-    challenge: { title: "Leyenda", targets: { kind: "rings", count: 6 }, maxTime: 170, goal: { type: "raise", altitude: 300 } },
+    challenge: { title: tr("Leyenda", "Legend"), targets: { kind: "rings", count: 6 }, maxTime: 170, goal: { type: "raise", altitude: 300 } },
   },
 ];
 
@@ -250,7 +252,10 @@ export function getPatchImagePath(rocket) {
   return `assets/patches/${rocket.id}.webp`;
 }
 
-const TARGET_NAMES = { rings: ["anillo", "anillos"], parts: ["pieza", "piezas"] };
+const TARGET_NAMES = tr(
+  { rings: ["anillo", "anillos"], parts: ["pieza", "piezas"] },
+  { rings: ["ring", "rings"], parts: ["part", "parts"] },
+);
 
 export function getTargetName(kind, count) {
   const [one, many] = TARGET_NAMES[kind];
@@ -258,52 +263,53 @@ export function getTargetName(kind, count) {
 }
 
 export function formatSpeed(speed) {
-  return `${speed.toFixed(1).replace(".", ",")} km/s`;
+  return `${formatDecimal(speed)} km/s`;
 }
 
 function joinClauses(clauses) {
-  return clauses.length > 1 ? `${clauses.slice(0, -1).join(", ")} y ${clauses[clauses.length - 1]}` : clauses[0];
+  return clauses.length > 1 ? `${clauses.slice(0, -1).join(", ")} ${tr("y", "and")} ${clauses[clauses.length - 1]}` : clauses[0];
 }
 
 export function describeChallenge(challenge) {
   const clauses = [];
   if (challenge.targets) {
     const { kind, count } = challenge.targets;
-    clauses.push(`${kind === "rings" ? "pasando por los" : "recogiendo las"} ${count} ${getTargetName(kind, count)}`);
+    clauses.push(`${kind === "rings" ? tr("pasando por los", "flying through all") : tr("recogiendo las", "collecting all")} ${count} ${getTargetName(kind, count)}`);
   }
   if (challenge.hazards) {
-    clauses.push("sin chocar con los escombros");
+    clauses.push(tr("sin chocar con los escombros", "without hitting any debris"));
   }
   if (challenge.maxQ) {
     const { from, to, speed } = challenge.maxQ;
-    clauses.push(`sin pasar de ${formatSpeed(speed)} entre ${from} y ${to} km`);
+    clauses.push(tr(`sin pasar de ${formatSpeed(speed)} entre ${from} y ${to} km`, `staying under ${formatSpeed(speed)} between ${from} and ${to} km`));
   }
   if (challenge.wind) {
-    clauses.push("contra ráfagas de viento");
+    clauses.push(tr("contra ráfagas de viento", "through gusting winds"));
   }
   if (challenge.night) {
-    clauses.push("de noche");
+    clauses.push(tr("de noche", "at night"));
   }
   if (challenge.singleBurn) {
-    clauses.push("con un solo encendido por etapa");
+    clauses.push(tr("con un solo encendido por etapa", "with a single burn per stage"));
   }
   if (challenge.maxTime) {
-    clauses.push(`en menos de ${challenge.maxTime} s`);
+    clauses.push(tr(`en menos de ${challenge.maxTime} s`, `in under ${challenge.maxTime} s`));
   }
   if (challenge.minFuel) {
-    clauses.push(`con un ${challenge.minFuel}% de combustible o más`);
+    clauses.push(tr(`con un ${challenge.minFuel}% de combustible o más`, `with ${challenge.minFuel}% fuel or more left`));
   }
-  const base = clauses.length > 0 ? `Llega a la órbita ${joinClauses(clauses)}.` : "Llega a la órbita.";
+  const reach = tr("Llega a la órbita", "Reach orbit");
+  const base = clauses.length > 0 ? `${reach} ${joinClauses(clauses)}.` : `${reach}.`;
   return challenge.goal ? `${base} ${describeGoal(challenge.goal)}` : base;
 }
 
 // The phase after orbit, as one sentence.
 export function describeGoal(goal) {
   if (goal.type === "raise") {
-    return `Después, sube a una órbita alta de ${goal.altitude} km.`;
+    return tr(`Después, sube a una órbita alta de ${goal.altitude} km.`, `Then climb to a high orbit of ${goal.altitude} km.`);
   }
   if (goal.type === "escape") {
-    return `Después, acelera hasta ${formatSpeed(goal.speed)} rumbo a la Luna.`;
+    return tr(`Después, acelera hasta ${formatSpeed(goal.speed)} rumbo a la Luna.`, `Then speed up to ${formatSpeed(goal.speed)}, bound for the Moon.`);
   }
   return "";
 }
@@ -322,19 +328,19 @@ export function evaluateChallenge(challenge, flight) {
   const missed = [];
   if (challenge.targets && flight.targetsHit < challenge.targets.count) {
     const left = challenge.targets.count - flight.targetsHit;
-    missed.push(`Te ${left === 1 ? "faltó" : "faltaron"} ${left} ${getTargetName(challenge.targets.kind, left)}.`);
+    missed.push(tr(`Te ${left === 1 ? "faltó" : "faltaron"} ${left} ${getTargetName(challenge.targets.kind, left)}.`, `You missed ${left} ${getTargetName(challenge.targets.kind, left)}.`));
   }
   if (challenge.hazards && flight.hazardsHit > 0) {
-    missed.push(`Chocaste con ${flight.hazardsHit === 1 ? "un escombro" : `${flight.hazardsHit} escombros`}.`);
+    missed.push(tr(`Chocaste con ${flight.hazardsHit === 1 ? "un escombro" : `${flight.hazardsHit} escombros`}.`, `You hit ${flight.hazardsHit === 1 ? "a piece of debris" : `${flight.hazardsHit} pieces of debris`}.`));
   }
   if (challenge.maxQ && flight.maxQSpeed > challenge.maxQ.speed + MAX_Q_TOLERANCE) {
-    missed.push(`Pasaste de ${formatSpeed(challenge.maxQ.speed)} en la zona de Max-Q.`);
+    missed.push(tr(`Pasaste de ${formatSpeed(challenge.maxQ.speed)} en la zona de Max-Q.`, `You went over ${formatSpeed(challenge.maxQ.speed)} in the Max-Q zone.`));
   }
   if (challenge.maxTime && flight.time >= challenge.maxTime) {
-    missed.push(`Tardaste más de ${challenge.maxTime} s.`);
+    missed.push(tr(`Tardaste más de ${challenge.maxTime} s.`, `You took longer than ${challenge.maxTime} s.`));
   }
   if (challenge.minFuel && flight.fuelPercent < challenge.minFuel) {
-    missed.push(`Te quedó un ${flight.fuelPercent}% de combustible (mínimo ${challenge.minFuel}%).`);
+    missed.push(tr(`Te quedó un ${flight.fuelPercent}% de combustible (mínimo ${challenge.minFuel}%).`, `You had ${flight.fuelPercent}% fuel left (minimum ${challenge.minFuel}%).`));
   }
   return { completed: missed.length === 0, missed: missed[0] || null, missedAll: missed };
 }

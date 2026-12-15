@@ -7,6 +7,7 @@ import {
 import { trackScreen } from '../systems/Analytics.js';
 import FlightTouchControls from '../ui/FlightTouchControls.js';
 import { addText, formatDecimal } from '../ui/theme.js';
+import { tr } from '../i18n.js';
 
 const ASSET = `${import.meta.env.BASE_URL}assets/landing/`;
 const STEP = 1 / 120;
@@ -81,14 +82,14 @@ export default class LandingScene extends Phaser.Scene {
     this.gauges = this.add.graphics().setDepth(21);
     this.hudTitle = addText(this, 0, 0, '', { size: 13, bold: true, color: '#8fa8c0' }).setDepth(22);
     this.hudAltitude = addText(this, 0, 0, '', { size: 26, bold: true }).setDepth(22);
-    this.hudLabels = ['DESCENSO', 'LATERAL', 'INCLINACIÓN', 'COMBUSTIBLE']
+    this.hudLabels = [tr("DESCENSO", "DESCENT"), tr("LATERAL", "SIDEWAYS"), tr("INCLINACIÓN", "TILT"), tr("COMBUSTIBLE", "FUEL")]
       .map(label => ({
         label: addText(this, 0, 0, label, { size: 10, bold: true, color: '#8fa8c0' }).setDepth(22),
         value: addText(this, 0, 0, '', { size: 11, bold: true }).setOrigin(1, 0).setDepth(22),
       }));
     this.hint = addText(this, 0, 0, '', { size: 16, bold: true, align: 'center', color: '#8ff5c4' })
       .setOrigin(0.5).setDepth(22).setShadow(0, 2, '#000000', 4, true, true);
-    this.burnLabel = addText(this, 0, 0, 'ENCIENDE', { size: 11, bold: true, color: css(BURN) })
+    this.burnLabel = addText(this, 0, 0, tr("ENCIENDE", "BURN"), { size: 11, bold: true, color: css(BURN) })
       .setOrigin(0, 1).setDepth(8);
     this.back = this.makeButton('HANGAR', () => this.leave(), { width: 98, height: 34, depth: 30 });
 
@@ -151,11 +152,11 @@ export default class LandingScene extends Phaser.Scene {
     this.input.keyboard.resetKeys();
     this.audio?.stopEngine?.();
     this.showPanel([
-      { text: 'EN PAUSA', size: 22, bold: true },
+      { text: tr("EN PAUSA", "PAUSED"), size: 22, bold: true },
       { text: this.level.title, color: '#8fa8c0' },
     ], [
-      { label: 'CONTINUAR', action: () => this.fly(), primary: true },
-      { label: 'MISIONES', action: () => this.showMenu() },
+      { label: tr("CONTINUAR", "RESUME"), action: () => this.fly(), primary: true },
+      { label: tr("MISIONES", "MISSIONS"), action: () => this.showMenu() },
     ]);
   }
 
@@ -190,21 +191,21 @@ export default class LandingScene extends Phaser.Scene {
       if (this.mode !== 'done') return;
       const lines = r.success
         ? [
-          { text: '¡PROPULSOR RECUPERADO!', size: 22, bold: true, color: '#8ff5c4' },
+          { text: tr("¡PROPULSOR RECUPERADO!", "BOOSTER RECOVERED!"), size: 22, bold: true, color: '#8ff5c4' },
           { medal },
-          { text: `${r.score} / 1000${improved && previous ? `   ·   récord (antes ${previous})` : improved ? '   ·   ¡primera marca!' : ''}`, size: 18, bold: true },
+          { text: `${r.score} / 1000${improved && previous ? tr(`   ·   récord (antes ${previous})`, `   ·   record (was ${previous})`) : improved ? tr("   ·   ¡primera marca!", "   ·   first record!") : ''}`, size: 18, bold: true },
           { bars: r.parts },
           { text: tip, color: '#cfe0f0' },
         ]
         : [
-          { text: 'ATERRIZAJE FALLIDO', size: 22, bold: true, color: css(BAD) },
+          { text: tr("ATERRIZAJE FALLIDO", "LANDING FAILED"), size: 22, bold: true, color: css(BAD) },
           { text: r.reason },
-          { text: `Descenso ${formatDecimal(Math.abs(s.vy))} m/s · Lateral ${formatDecimal(Math.abs(s.vx - s.padVx))} m/s`, color: '#8fa8c0' },
+          { text: tr(`Descenso ${formatDecimal(Math.abs(s.vy))} m/s · Lateral ${formatDecimal(Math.abs(s.vx - s.padVx))} m/s`, `Descent ${formatDecimal(Math.abs(s.vy))} m/s · Sideways ${formatDecimal(Math.abs(s.vx - s.padVx))} m/s`), color: '#8fa8c0' },
           { text: tip, color: '#ffd166' },
         ];
-      const buttons = [{ label: 'REINTENTAR', action: () => { this.resetAttempt(); this.fly(); }, primary: !r.success || !nextOpen }];
-      if (r.success && nextOpen) buttons.push({ label: 'SIGUIENTE', action: () => this.startLevel(next), primary: true });
-      buttons.push({ label: 'MISIONES', action: () => this.showMenu() });
+      const buttons = [{ label: tr("REINTENTAR", "RETRY"), action: () => { this.resetAttempt(); this.fly(); }, primary: !r.success || !nextOpen }];
+      if (r.success && nextOpen) buttons.push({ label: tr("SIGUIENTE", "NEXT"), action: () => this.startLevel(next), primary: true });
+      buttons.push({ label: tr("MISIONES", "MISSIONS"), action: () => this.showMenu() });
       this.showPanel(lines, buttons);
       if (r.success) {
         const { width: w, height: h } = this.scale;
@@ -262,7 +263,7 @@ export default class LandingScene extends Phaser.Scene {
         y += 70;
       } else if (line.bars) {
         const g = this.add.graphics();
-        const entries = [['Precisión', line.bars.precision, 400], ['Suavidad', line.bars.softness, 400], ['Combustible', line.bars.fuel, 200]];
+        const entries = [[tr("Precisión", "Precision"), line.bars.precision, 400], [tr("Suavidad", "Softness"), line.bars.softness, 400], [tr("Combustible", "Fuel"), line.bars.fuel, 200]];
         entries.forEach(([label, value, max], i) => {
           const rowY = y + i * 24;
           const t = addText(this, -wrap / 2, rowY, label, { size: 12, color: '#8fa8c0' });
@@ -285,13 +286,13 @@ export default class LandingScene extends Phaser.Scene {
         const titleY = short ? 8 : 12;
         const placeY = short ? 30 : 36;
         const title = addText(this, -wrap / 2 + 16, y + titleY, `${card.index}. ${card.level.title}`, { size: 15, bold: true, color: card.locked ? '#5b6f80' : '#f3f7fb' });
-        const place = addText(this, -wrap / 2 + 16, y + placeY, card.locked ? 'Aterriza en la misión anterior para desbloquear' : card.level.place, { size: 11, color: '#8fa8c0' });
+        const place = addText(this, -wrap / 2 + 16, y + placeY, card.locked ? tr("Aterriza en la misión anterior para desbloquear", "Land the previous mission to unlock") : card.level.place, { size: 11, color: '#8fa8c0' });
         const medal = card.best ? LANDING_MEDALS.find(m => card.best >= m.min) : null;
         if (medal) this.drawMedal(g, wrap / 2 - 34, y + ch / 2 - (short ? 8 : 6), short ? 10 : 14, medal);
         // A score sits under its medal; the other tags hug the card's edge.
         const scored = Boolean(card.best) && !card.locked;
         const bestY = short ? ch - 11 : ch - 16;
-        const best = addText(this, scored ? wrap / 2 - 34 : wrap / 2 - 14, y + bestY, card.locked ? 'BLOQUEADA' : card.best ? `${card.best}` : 'NUEVA', { size: 11, bold: true, color: card.locked ? '#5b6f80' : medal ? css(medal.color) : '#8ff5c4' }).setOrigin(scored ? 0.5 : 1, 0.5);
+        const best = addText(this, scored ? wrap / 2 - 34 : wrap / 2 - 14, y + bestY, card.locked ? tr("BLOQUEADA", "LOCKED") : card.best ? `${card.best}` : tr("NUEVA", "NEW"), { size: 11, bold: true, color: card.locked ? '#5b6f80' : medal ? css(medal.color) : '#8ff5c4' }).setOrigin(scored ? 0.5 : 1, 0.5);
         items.push({ obj: g, y: 0, graphics: true }, { obj: title, y: y + titleY, keepX: true }, { obj: place, y: y + placeY, keepX: true }, { obj: best, y: y + bestY, keepX: true });
         if (!card.locked) {
           const hit = this.add.rectangle(0, y + ch / 2, wrap, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
@@ -364,9 +365,9 @@ export default class LandingScene extends Phaser.Scene {
     this.level = this.level || LANDING_LEVELS[0];
     this.resetAttempt();
     this.showPanel([
-      { text: 'MISIÓN · RECUPERA EL PROPULSOR', size: 18, bold: true, color: '#8ff5c4' },
+      { text: tr("MISIÓN · RECUPERA EL PROPULSOR", "MISSION · RECOVER THE BOOSTER"), size: 18, bold: true, color: '#8ff5c4' },
       // On a short screen the three missions matter more than the blurb.
-      ...(this.scale.height < 480 ? [] : [{ text: 'Haz volver la primera etapa y aterrízala de pie.\nCada aterrizaje desbloquea el siguiente.', color: '#aebdcb' }]),
+      ...(this.scale.height < 480 ? [] : [{ text: tr("Haz volver la primera etapa y aterrízala de pie.\nCada aterrizaje desbloquea el siguiente.", "Bring the first stage back and land it upright.\nEach landing unlocks the next."), color: '#aebdcb' }]),
       ...LANDING_LEVELS.map((level, i) => ({
         card: { level, index: i + 1, locked: !isLevelUnlocked(this.progress, level.id), best: this.progress.best[level.id] || 0 },
       })),
@@ -385,11 +386,14 @@ export default class LandingScene extends Phaser.Scene {
       { text: level.place.toUpperCase(), size: 11, bold: true, color: '#8fa8c0' },
       { text: level.title, size: 22, bold: true },
       { text: level.briefing, color: '#cfe0f0' },
-      { text: touch ? 'IMPULSO para frenar · ◀ ▶ para inclinar' : 'ESPACIO / W para frenar · A / D para inclinar', color: '#8ff5c4', size: 13 },
-      { text: `Toca a menos de ${LANDING.maxVerticalSpeed} m/s, centrado y casi vertical.\nEnciende al cruzar la línea naranja.${best ? `\nTu fantasma (${best}) vuela contigo.` : ''}`, color: '#8fa8c0', size: 12 },
+      { text: touch ? tr("IMPULSO para frenar · ◀ ▶ para inclinar", "THRUST to brake · ◀ ▶ to tilt") : tr("ESPACIO / W para frenar · A / D para inclinar", "SPACE / W to brake · A / D to tilt"), color: '#8ff5c4', size: 13 },
+      { text: tr(
+        `Toca a menos de ${LANDING.maxVerticalSpeed} m/s, centrado y casi vertical.\nEnciende al cruzar la línea naranja.${best ? `\nTu fantasma (${best}) vuela contigo.` : ''}`,
+        `Touch down under ${LANDING.maxVerticalSpeed} m/s, centered and nearly upright.\nLight the engine as you cross the orange line.${best ? `\nYour ghost (${best}) flies with you.` : ''}`,
+      ), color: '#8fa8c0', size: 12 },
     ], [
-      { label: 'COMENZAR', action: () => this.fly(), primary: true },
-      { label: 'MISIONES', action: () => this.showMenu(), primary: false },
+      { label: tr("COMENZAR", "START"), action: () => this.fly(), primary: true },
+      { label: tr("MISIONES", "MISSIONS"), action: () => this.showMenu(), primary: false },
     ]);
   }
 
@@ -844,21 +848,21 @@ export default class LandingScene extends Phaser.Scene {
     let hintColor = '#8ff5c4';
     if (this.mode === 'fly' && !s.result) {
       const stopping = getStoppingHeight(s);
-      if (s.fuelRemaining <= 0.01) { hint = 'SIN COMBUSTIBLE'; hintColor = css(BAD); }
+      if (s.fuelRemaining <= 0.01) { hint = tr("SIN COMBUSTIBLE", "OUT OF FUEL"); hintColor = css(BAD); }
       else if (s.vy < -LANDING.maxVerticalSpeed && s.altitude < stopping + BURN_MARGIN) {
-        hint = s.engineOn ? 'MANTÉN EL IMPULSO' : '¡ENCIENDE AHORA!';
+        hint = s.engineOn ? tr("MANTÉN EL IMPULSO", "HOLD THRUST") : tr("¡ENCIENDE AHORA!", "BURN NOW!");
         hintColor = css(Math.sin(time * 0.02) > 0 ? BAD : BURN);
       } else if (s.altitude < 40 && Math.abs(rel) > LANDING.maxHorizontalSpeed) {
-        hint = rel > 0 ? '◀ FRENA LA DERIVA' : 'FRENA LA DERIVA ▶'; hintColor = css(WARN);
+        hint = rel > 0 ? tr("◀ FRENA LA DERIVA", "◀ STOP THE DRIFT") : tr("FRENA LA DERIVA ▶", "STOP THE DRIFT ▶"); hintColor = css(WARN);
       } else if (s.altitude < 25 && tilt > LANDING.maxAngle * 180 / Math.PI) {
-        hint = 'ENDEREZA EL PROPULSOR'; hintColor = css(WARN);
+        hint = tr("ENDEREZA EL PROPULSOR", "STRAIGHTEN THE BOOSTER"); hintColor = css(WARN);
       } else if (s.altitude < 30) {
-        hint = 'SUAVE…';
+        hint = tr("SUAVE…", "EASY…");
       } else if (s.altitude > stopping + BURN_MARGIN + 60) {
         const impact = predictTouchdownX(s) - s.padX;
         hint = Math.abs(impact) > LANDING.padHalfWidth - LANDING.legHalfWidth
-          ? (impact > 0 ? '◀ INCLINA HACIA LA PLATAFORMA' : 'INCLINA HACIA LA PLATAFORMA ▶')
-          : 'EN RUTA · ESPERA A LA LÍNEA NARANJA';
+          ? (impact > 0 ? tr("◀ INCLINA HACIA LA PLATAFORMA", "◀ TILT TOWARD THE PAD") : tr("INCLINA HACIA LA PLATAFORMA ▶", "TILT TOWARD THE PAD ▶"))
+          : tr("EN RUTA · ESPERA A LA LÍNEA NARANJA", "ON COURSE · WAIT FOR THE ORANGE LINE");
         hintColor = Math.abs(impact) > LANDING.padHalfWidth - LANDING.legHalfWidth ? css(WARN) : '#8ff5c4';
       }
     }

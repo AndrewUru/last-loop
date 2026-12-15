@@ -1,6 +1,19 @@
 import { FLIGHT_WORLD } from "../systems/FlightModel.js";
 import { UI_FONT, formatDecimal } from "./theme.js";
+import { tr } from "../i18n.js";
 import { addSliced, hasConsoleArt, setSlicedSize } from "./consoleArt.js";
+
+// The control strip along the bottom, for whatever the pilot is holding.
+const KEY_HINTS = {
+  keyboard: tr(
+    "ESPACIO / W  impulso      A / D  girar      S  separar      P  pausa      RUEDA / + −  zoom      ESC  hangar",
+    "SPACE / W  thrust      A / D  steer      S  stage      P  pause      WHEEL / + −  zoom      ESC  hangar",
+  ),
+  gamepad: tr(
+    "A / RT  impulso      STICK  girar      X  separar      START  pausa      Y  reintentar      BACK  hangar",
+    "A / RT  thrust      STICK  steer      X  stage      START  pause      Y  retry      BACK  hangar",
+  ),
+};
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -28,11 +41,11 @@ const BAR_COLORS = {
 export function getFlightInstruction(state, thrustLabel, extra = {}) {
   if (state.orbitAchieved) {
     if (state.escaping) {
-      return { title: "¡Rumbo a la Luna!", body: "La última etapa te ha sacado de la órbita.", tone: "success" };
+      return { title: tr("¡Rumbo a la Luna!", "Bound for the Moon!"), body: tr("La última etapa te ha sacado de la órbita.", "Your last stage has pushed you out of orbit."), tone: "success" };
     }
     return {
-      title: state.finalOrbitAltitude ? "¡Órbita alta!" : "¡En órbita!",
-      body: "El cohete ya no cae: ahora gira alrededor del planeta.",
+      title: state.finalOrbitAltitude ? tr("¡Órbita alta!", "High orbit!") : tr("¡En órbita!", "In orbit!"),
+      body: tr("El cohete ya no cae: ahora gira alrededor del planeta.", "The rocket no longer falls: it's circling the planet now."),
       tone: "success",
     };
   }
@@ -41,8 +54,8 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
   }
   if (!state.launched) {
     return {
-      title: `Mantén ${thrustLabel} para despegar`,
-      body: "Al soltar, el motor se apaga.",
+      title: tr(`Mantén ${thrustLabel} para despegar`, `Hold ${thrustLabel} to lift off`),
+      body: tr("Al soltar, el motor se apaga.", "Let go and the engine cuts out."),
       tone: "info",
     };
   }
@@ -51,35 +64,37 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
     if (state.altitude < 25 && hasFuel) {
       const tooFast = state.speed > FLIGHT_WORLD.safeLandingSpeed;
       return {
-        title: tooFast ? "¡Frena para aterrizar!" : "Aterrizaje suave…",
+        title: tooFast ? tr("¡Frena para aterrizar!", "Brake to land!") : tr("Aterrizaje suave…", "Soft landing…"),
         body: tooFast
-          ? `Morro arriba y ${thrustLabel}: baja de ${formatDecimal(FLIGHT_WORLD.safeLandingSpeed, 2)} km/s.`
-          : "Mantén el cohete vertical hasta tocar el suelo.",
+          ? tr(`Morro arriba y ${thrustLabel}: baja de ${formatDecimal(FLIGHT_WORLD.safeLandingSpeed, 2)} km/s.`, `Nose up and ${thrustLabel}: get below ${formatDecimal(FLIGHT_WORLD.safeLandingSpeed, 2)} km/s.`)
+          : tr("Mantén el cohete vertical hasta tocar el suelo.", "Keep the rocket upright until touchdown."),
         tone: tooFast ? "danger" : "success",
       };
     }
     if (state.reentryHeat > 0.35) {
       return {
-        title: `¡Reentrada! Calor ${Math.round(state.reentryHeat * 100)}%`,
-        body: "El aire frena el cohete y lo calienta. Aguanta.",
+        title: tr(`¡Reentrada! Calor ${Math.round(state.reentryHeat * 100)}%`, `Re-entry! Heat ${Math.round(state.reentryHeat * 100)}%`),
+        body: tr("El aire frena el cohete y lo calienta. Aguanta.", "The air is braking and heating the rocket. Hold on."),
         tone: "danger",
       };
     }
     return {
-      title: "Reentrada",
+      title: tr("Reentrada", "Re-entry"),
       body: hasFuel
-        ? `Vuelves a la atmósfera. Prepárate para frenar con ${thrustLabel}.`
-        : "Vuelves a la atmósfera sin combustible.",
+        ? tr(`Vuelves a la atmósfera. Prepárate para frenar con ${thrustLabel}.`, `You are back in the atmosphere. Get ready to brake with ${thrustLabel}.`)
+        : tr("Vuelves a la atmósfera sin combustible.", "You are back in the atmosphere with no fuel."),
       tone: "warning",
     };
   }
   // An empty stage with another one above it: drop it, before anything else.
   if (state.separationCue) {
-    const name = extra.stageNames?.[state.stage] || "Etapa";
+    const name = extra.stageNames?.[state.stage] || tr("Etapa", "Stage");
     const next = extra.stageNames?.[state.stage + 1];
     return {
-      title: `¡Separa la etapa!  (${extra.separateLabel || "S"})`,
-      body: next ? `${name} sin combustible: separa para encender ${next}.` : `${name} sin combustible: separa la etapa.`,
+      title: tr(`¡Separa la etapa!  (${extra.separateLabel || "S"})`, `Drop the stage!  (${extra.separateLabel || "S"})`),
+      body: next
+          ? tr(`${name} sin combustible: separa para encender ${next}.`, `${name} is out of fuel: drop it to light the ${next}.`)
+          : tr(`${name} sin combustible: separa la etapa.`, `${name} is out of fuel: drop the stage.`),
       tone: "warning",
     };
   }
@@ -89,43 +104,47 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
     const lock = Math.round(clamp(state.orbitHoldTime / FLIGHT_WORLD.orbitLockDuration, 0, 1) * 100);
     if (state.orbitWindow) {
       return goal.type === "escape"
-        ? { title: `Saliendo de la órbita… ${lock}%`, body: "Mantén el empuje un momento más.", tone: "success" }
-        : { title: `Fijando la órbita alta… ${lock}%`, body: "Ya está: no enciendas el motor.", tone: "success" };
+        ? { title: tr(`Saliendo de la órbita… ${lock}%`, `Leaving orbit… ${lock}%`), body: tr("Mantén el empuje un momento más.", "Keep thrusting a moment longer."), tone: "success" }
+        : { title: tr(`Fijando la órbita alta… ${lock}%`, `Locking high orbit… ${lock}%`), body: tr("Ya está: no enciendas el motor.", "That's it: keep the engine off."), tone: "success" };
     }
     const distance = goal.type === "raise" ? Math.round(goal.altitude - state.altitude) : 0;
     const dry = (state.totalFuel ?? state.fuelRemaining) <= 0.01;
     // Dry but on its way to the high orbit (outOfFuelTime only runs otherwise).
     if (goal.type === "raise" && !state.engineOn && (state.cutEngineCue || (dry && state.outOfFuelTime === 0))) {
       return {
-        title: `Planeando hacia ${goal.altitude} km`,
-        body: Math.abs(distance) > 2 ? `Faltan ${Math.abs(distance)} km. El cohete frena solo al llegar.` : "Ya casi: espera sin encender.",
+        title: tr(`Planeando hacia ${goal.altitude} km`, `Coasting up to ${goal.altitude} km`),
+        body: Math.abs(distance) > 2 ? tr(`Faltan ${Math.abs(distance)} km. El cohete frena solo al llegar.`, `${Math.abs(distance)} km to go. The rocket brakes by itself on arrival.`) : tr("Ya casi: espera sin encender.", "Almost there: wait, engine off."),
         tone: "info",
       };
     }
     if (dry) {
-      return { title: "Sin combustible", body: "No queda combustible para terminar la misión.", tone: "danger" };
+      return { title: tr("Sin combustible", "Out of fuel"), body: tr("No queda combustible para terminar la misión.", "There's no fuel left to finish the mission."), tone: "danger" };
     }
     if (goal.type === "raise" && state.cutEngineCue) {
-      return { title: "¡Suelta el motor!", body: `Ya vas hacia los ${goal.altitude} km: el cohete frena solo al llegar.`, tone: "success" };
+      return { title: tr("¡Suelta el motor!", "Cut the engine!"), body: tr(`Ya vas hacia los ${goal.altitude} km: el cohete frena solo al llegar.`, `You're on your way to ${goal.altitude} km: the rocket brakes by itself on arrival.`), tone: "success" };
     }
     // Burning while pointing the wrong way is what empties the tank up here.
     if (!state.cutEngineCue && Math.abs(state.guidanceError) > Math.PI / 12) {
       return {
-        title: state.guidanceError > 0 ? "Gira a la derecha  ▶" : "◀  Gira a la izquierda",
-        body: state.engineOn ? "Suelta el motor hasta apuntar a la flecha." : "Apunta a la flecha antes de encender.",
+        title: state.guidanceError > 0 ? tr("Gira a la derecha  ▶", "Turn right  ▶") : tr("◀  Gira a la izquierda", "◀  Turn left"),
+        body: state.engineOn ? tr("Suelta el motor hasta apuntar a la flecha.", "Cut the engine until you point along the arrow.") : tr("Apunta a la flecha antes de encender.", "Point along the arrow before you burn."),
         tone: "warning",
       };
     }
     if (goal.type === "escape") {
       return {
-        title: "Acelera rumbo a la Luna",
-        body: `Sigue la flecha hasta ${formatDecimal(goal.speed)} km/s.`,
+        title: tr("Acelera rumbo a la Luna", "Speed up toward the Moon"),
+        body: tr(`Sigue la flecha hasta ${formatDecimal(goal.speed)} km/s.`, `Follow the arrow up to ${formatDecimal(goal.speed)} km/s.`),
         tone: "info",
       };
     }
     return {
-      title: state.engineOn ? `Hacia la órbita alta: ${goal.altitude} km` : `Mantén ${thrustLabel} siguiendo la flecha`,
-      body: distance > 0 ? `Sube ${distance} km: te avisaré para soltar el motor.` : `Baja ${-distance} km: te avisaré para soltar el motor.`,
+      title: state.engineOn
+        ? tr(`Hacia la órbita alta: ${goal.altitude} km`, `Toward high orbit: ${goal.altitude} km`)
+        : tr(`Mantén ${thrustLabel} siguiendo la flecha`, `Hold ${thrustLabel} along the arrow`),
+      body: distance > 0
+        ? tr(`Sube ${distance} km: te avisaré para soltar el motor.`, `Climb ${distance} km: I'll tell you when to cut the engine.`)
+        : tr(`Baja ${-distance} km: te avisaré para soltar el motor.`, `Drop ${-distance} km: I'll tell you when to cut the engine.`),
       tone: "info",
     };
   }
@@ -134,45 +153,45 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
       clamp(state.orbitHoldTime / FLIGHT_WORLD.orbitLockDuration, 0, 1) * 100,
     );
     return {
-      title: `Fijando órbita… ${lock}%`,
-      body: "Mantén el vuelo casi horizontal.",
+      title: tr(`Fijando órbita… ${lock}%`, `Locking orbit… ${lock}%`),
+      body: tr("Mantén el vuelo casi horizontal.", "Keep the flight nearly level."),
       tone: "success",
     };
   }
   if (state.cutEngineCue) {
     return state.engineOn
       ? {
-          title: "¡Suelta el motor!",
-          body: "Ya tienes velocidad orbital: planea hasta el anillo verde.",
+          title: tr("¡Suelta el motor!", "Cut the engine!"),
+          body: tr("Ya tienes velocidad orbital: planea hasta el anillo verde.", "You have orbital speed: coast into the green ring."),
           tone: "success",
         }
       : {
-          title: "Planeando hacia la órbita…",
-          body: "Sin motor no gastas combustible.",
+          title: tr("Planeando hacia la órbita…", "Coasting into orbit…"),
+          body: tr("Sin motor no gastas combustible.", "With the engine off you burn no fuel."),
           tone: "info",
         };
   }
   if (state.engineLocked) {
     const canSeparate = state.stage < (state.stageCount || 1) - 1;
     return {
-      title: "Motor apagado",
+      title: tr("Motor apagado", "Engine off"),
       body: canSeparate
-        ? `Solo un encendido por etapa: separa (${extra.separateLabel || "S"}) para encender la siguiente.`
-        : "En esta misión solo había un encendido por etapa.",
+        ? tr(`Solo un encendido por etapa: separa (${extra.separateLabel || "S"}) para encender la siguiente.`, `One burn per stage: drop it (${extra.separateLabel || "S"}) to light the next one.`)
+        : tr("En esta misión solo había un encendido por etapa.", "This mission allowed only one burn per stage."),
       tone: "danger",
     };
   }
   if (state.fuelRemaining <= 0.01) {
     return {
-      title: "Sin combustible",
-      body: "Ya no puedes acelerar.",
+      title: tr("Sin combustible", "Out of fuel"),
+      body: tr("Ya no puedes acelerar.", "You can't speed up any more."),
       tone: "danger",
     };
   }
   if (!state.engineOn) {
     return {
-      title: `Mantén ${thrustLabel} para acelerar`,
-      body: "Con el motor apagado, el cohete cae.",
+      title: tr(`Mantén ${thrustLabel} para acelerar`, `Hold ${thrustLabel} to speed up`),
+      body: tr("Con el motor apagado, el cohete cae.", "With the engine off, the rocket falls."),
       tone: "warning",
     };
   }
@@ -180,21 +199,24 @@ export function getFlightInstruction(state, thrustLabel, extra = {}) {
   const errorDegrees = (state.guidanceError * 180) / Math.PI;
   if (Math.abs(errorDegrees) > 7) {
     return {
-      title: errorDegrees > 0 ? "Gira a la derecha  ▶" : "◀  Gira a la izquierda",
-      body: "Alinea el cohete con la flecha.",
+      title: errorDegrees > 0 ? tr("Gira a la derecha  ▶", "Turn right  ▶") : tr("◀  Gira a la izquierda", "◀  Turn left"),
+      body: tr("Alinea el cohete con la flecha.", "Line the rocket up with the arrow."),
       tone: "warning",
     };
   }
   if (state.altitude < FLIGHT_WORLD.atmosphereHeight) {
     return {
-      title: "Bien, sigue la flecha",
-      body: "Sal de la atmósfera mientras ganas velocidad lateral.",
+      title: tr("Bien, sigue la flecha", "Good, follow the arrow"),
+      body: tr("Sal de la atmósfera mientras ganas velocidad lateral.", "Climb out of the air while you build sideways speed."),
       tone: "info",
     };
   }
   return {
-    title: "Gana velocidad lateral",
-    body: `Al llegar a ${formatDecimal(FLIGHT_WORLD.orbitTargetHorizontalSpeed)} km/s podrás soltar el motor.`,
+    title: tr("Gana velocidad lateral", "Build sideways speed"),
+    body: tr(
+      `Al llegar a ${formatDecimal(FLIGHT_WORLD.orbitTargetHorizontalSpeed)} km/s podrás soltar el motor.`,
+      `At ${formatDecimal(FLIGHT_WORLD.orbitTargetHorizontalSpeed)} km/s you can cut the engine.`,
+    ),
     tone: "info",
   };
 }
@@ -220,13 +242,13 @@ export default class FlightHud {
     this.title = this.createText(22, "#f3f7fb", true).setOrigin(0.5, 0);
     this.body = this.createText(14, "#aebdcb").setOrigin(0.5, 0);
     this.bars = {
-      altitude: this.createBar("ALTITUD", BAR_COLORS.altitude),
-      speed: this.createBar("LATERAL", BAR_COLORS.speed),
-      fuel: this.createBar("COMBUSTIBLE", BAR_COLORS.fuel),
+      altitude: this.createBar(tr("ALTITUD", "ALTITUDE"), BAR_COLORS.altitude),
+      speed: this.createBar(tr("LATERAL", "SIDEWAYS"), BAR_COLORS.speed),
+      fuel: this.createBar(tr("COMBUSTIBLE", "FUEL"), BAR_COLORS.fuel),
     };
     this.keyHint = this.createText(14, "#cfe0f0")
       .setOrigin(0.5, 1)
-      .setText("ESPACIO / W  impulso      A / D  girar      S  separar      P  pausa      RUEDA / + −  zoom      ESC  hangar")
+      .setText(KEY_HINTS.keyboard)
       .setShadow(0, 1, "#000000", 3, true, true);
 
     this.objects.push(this.panel, this.title, this.body, this.keyHint);
@@ -388,10 +410,13 @@ export default class FlightHud {
   // instruction: a mission's own instruction, shown instead of the usual one.
   update(state, { stats, stageNames, instruction: missionInstruction }) {
     const touch = Boolean(this.scene.touchControlsUi?.visible);
+    const pad = !touch && Boolean(this.scene.registry.get("gamepad")?.isActive());
+    const thrustLabel = touch ? tr("IMPULSO", "THRUST") : pad ? "A" : tr("ESPACIO", "SPACE");
+    const separateLabel = touch ? tr("SEPARAR", "STAGE") : pad ? "X" : "S";
+    this.setTextIfChanged(this.keyHint, "keyHint", pad ? KEY_HINTS.gamepad : KEY_HINTS.keyboard);
     // Dropping a stage outranks a mission's own hint.
     const instruction =
-      (!state.separationCue && missionInstruction) ||
-      getFlightInstruction(state, touch ? "IMPULSO" : "ESPACIO", { stageNames, separateLabel: touch ? "SEPARAR" : "S" });
+      (!state.separationCue && missionInstruction) || getFlightInstruction(state, thrustLabel, { stageNames, separateLabel });
     this.setTextIfChanged(this.title, "title", instruction.title);
     this.setTextIfChanged(this.body, "body", instruction.body);
     this.title.setColor(TONE_COLORS[instruction.tone]);
@@ -405,7 +430,7 @@ export default class FlightHud {
     const capacity = state.stageCapacity ?? stats.fuel;
     const fuelShare = capacity > 0 ? clamp(state.fuelRemaining / capacity, 0, 1) : 0;
     const stageCount = state.stageCount || 1;
-    const fuelLabel = stageCount > 1 ? `ETAPA ${state.stage + 1}/${stageCount}` : "COMBUSTIBLE";
+    const fuelLabel = stageCount > 1 ? `${tr("ETAPA", "STAGE")} ${state.stage + 1}/${stageCount}` : tr("COMBUSTIBLE", "FUEL");
     if (this.bars.fuel.label.text !== fuelLabel) {
       this.bars.fuel.label.setText(fuelLabel);
     }

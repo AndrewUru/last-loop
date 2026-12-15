@@ -6,6 +6,8 @@ import LandingScene from "./game/scenes/LandingScene.js";
 import config from "./game/config.js";
 import { installFx } from "./game/fx/Fx.js";
 import { startAnalytics } from "./game/systems/Analytics.js";
+import { installGamepad } from "./game/systems/Gamepad.js";
+import { tr } from "./game/i18n.js";
 
 startAnalytics();
 
@@ -32,8 +34,13 @@ function toggleMute() {
   const muted = audio.toggleMuted();
   if (muted) window.speechSynthesis?.cancel();
   game.events.emit("mute-changed", muted);
-  showToast(muted ? "Sonido desactivado" : "Sonido activado");
+  showToast(muted ? tr("Sonido desactivado", "Sound off") : tr("Sonido activado", "Sound on"));
 }
+
+game.registry.set(
+  "gamepad",
+  installGamepad(game, { onConnect: () => showToast(tr("Mando conectado · A impulsa, X separa", "Gamepad connected · A thrusts, X stages")) }),
+);
 
 game.events.on("toggle-mute", toggleMute);
 game.events.on("toast", showToast);

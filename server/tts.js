@@ -31,7 +31,7 @@ export function ttsMiddleware({ guard = createRequestGuard() } = {}) {
       return res.end("tts disabled");
     }
     try {
-      const { text } = await readJson(req, 10_000);
+      const { text, lang } = await readJson(req, 10_000);
       if (typeof text !== "string" || !text.trim() || text.length > 600) {
         res.statusCode = 400;
         return res.end("bad text");
@@ -39,7 +39,7 @@ export function ttsMiddleware({ guard = createRequestGuard() } = {}) {
       const audio = await tts.textToSpeech.convert(VOICE_ID, {
         text,
         modelId: MODEL_ID,
-        languageCode: "es",
+        languageCode: lang === "en" ? "en" : "es",
         outputFormat: "mp3_44100_64",
         voiceSettings: { stability: 0.55, similarityBoost: 0.75 },
       });

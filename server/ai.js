@@ -6,7 +6,7 @@ import OpenAI from "openai";
 import { createRequestGuard, readJson, sendJson } from "./http.js";
 
 // Small and fast: one server key pays for every player, and radio calls cannot wait.
-const MODEL = "gpt-6-luna";
+const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
 
 const GAME_CONTEXT = `Last Loop es un juego 2D de cohetes en español. El jugador pilota cohetes
 históricos (Soyuz, Saturno V, Transbordador, Energía, Ariane 5, Falcon 9, Electron,
@@ -66,13 +66,18 @@ export function isAiEnabled() {
   return Boolean(process.env.OPENAI_API_KEY);
 }
 
+// The prompts are written in Spanish; English players get their answers in English.
+const LANGUAGE_NOTES = {
+  en: "\n\nIMPORTANT: this player is playing in English. Write your whole reply in natural English, keeping every other rule (length, tone, format). Use English names for rockets, missions and controls.",
+};
+
 // input: Responses API messages (user/assistant turns).
-async function ask(route, input) {
+async function ask(route, input, lang) {
   if (!isAiEnabled()) return { enabled: false };
   const { effort, maxTokens } = SETTINGS[route];
   const response = await getClient().responses.create({
     model: MODEL,
-    instructions: PROMPTS[route],
+    instructions: PROMPTS[route] + (LANGUAGE_NOTES[lang] || ""),
     input,
     reasoning: { effort },
     max_output_tokens: maxTokens,
@@ -87,15 +92,15 @@ const asJson = (value) => JSON.stringify(value, null, 1);
 
 export const aiRoutes = {
   status: async () => ({ enabled: isAiEnabled(), provider: "openai", model: MODEL }),
-  comms: async ({ event, telemetry }) =>
-    ask("comms", [{ role: "user", content: `Evento: ${event}\nTelemetría:\n${asJson(telemetry)}` }]),
-  briefing: async ({ rocket, mission, news }) =>
+  comms: async ({ event, telemetry, lang }) =>
+    ask("comms", [{ role: "user", content: `Evento: ${event}\nTelemetría:\n${asJson(telemetry)}` }], lang),
+  briefing: async ({ rocket, mission, news, lang }) =>
     ask("briefing", [
       { role: "user", content: `Cohete: ${asJson(rocket)}\nMisión: ${asJson(mission)}\nNoticias reales:\n${asJson(news)}` },
-    ]),
-  debrief: async ({ telemetry }) => ask("debrief", [{ role: "user", content: `Telemetría del vuelo:\n${asJson(telemetry)}` }]),
+    ], lang),
+  debrief: async ({ telemetry, lang }) => ask("debrief", [{ role: "user", content: `Telemetría del vuelo:\n${asJson(telemetry)}` }], lang),
   // history: [{ role: "user" | "assistant", content: string }], last one from the user.
-  engineer: async ({ history, rocket }) => {
+  engineer: async ({ history, rocket, lang }) => {
     const turns = (Array.isArray(history) ? history : [])
       .filter((turn) => turn && (turn.role === "user" || turn.role === "assistant") && typeof turn.content === "string")
       .slice(-12)
@@ -109,7 +114,7 @@ export const aiRoutes = {
         content: `(Cohete seleccionado en el hangar: ${asJson(rocket)})\n${turns[turns.length - 1].content}`,
       };
     }
-    return ask("engineer", turns);
+    return ask("engineer", turns, lang);
   },
 };
 

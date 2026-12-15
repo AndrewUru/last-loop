@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { UI_FONT } from "./theme.js";
 import { hasConsoleArt, uiKey } from "./consoleArt.js";
+import { tr } from "../i18n.js";
 
 // On-screen buttons for phones and tablets: steer left/right with the left
 // thumb, hold IMPULSO with the right thumb and tap SEPARAR above it to drop a
@@ -17,8 +18,8 @@ export default class FlightTouchControls {
   create() {
     this.leftButton = this.createButton("◀", 0x8fd7ff, "round-blue");
     this.rightButton = this.createButton("▶", 0x8fd7ff, "round-blue");
-    this.thrustButton = this.createButton("IMPULSO", 0xffb26b, "round-amber");
-    this.separateButton = this.createButton("SEPARAR", 0xff8d7a, "round-red");
+    this.thrustButton = this.createButton(tr("IMPULSO", "THRUST"), 0xffb26b, "round-amber");
+    this.separateButton = this.createButton(tr("SEPARAR", "STAGE"), 0xff8d7a, "round-red");
 
     this.bindHold(this.leftButton, (active) => this.options.onSteerLeft?.(active));
     this.bindHold(this.rightButton, (active) => this.options.onSteerRight?.(active));

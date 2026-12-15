@@ -3,6 +3,7 @@ import MissionControl from "../../ai/MissionControl.js";
 import { getMissionPhases } from "../../data/rockets.js";
 import { getIssPosition, getUpcomingLaunches, summarizeLaunch } from "../../data/realSpace.js";
 import { UI_FONT, formatSeconds } from "../../ui/theme.js";
+import { tr } from "../../i18n.js";
 
 // Mission Control on the radio during a flight: a pre-launch briefing with
 // real news, short calls at the key moments, and a debrief of the telemetry
@@ -19,7 +20,7 @@ export const flightSceneCommsMethods = {
   createComms() {
     this.commsPanel = this.add.graphics().setScrollFactor(0).setDepth(PANEL_DEPTH);
     this.commsLabel = this.add
-      .text(0, 0, "CONTROL DE MISIÓN", { fontFamily: UI_FONT, fontSize: "11px", fontStyle: "bold", color: "#73f7c0" })
+      .text(0, 0, tr("CONTROL DE MISIÓN", "MISSION CONTROL"), { fontFamily: UI_FONT, fontSize: "11px", fontStyle: "bold", color: "#73f7c0" })
       .setScrollFactor(0)
       .setDepth(PANEL_DEPTH + 1);
     this.commsText = this.add
@@ -77,7 +78,7 @@ export const flightSceneCommsMethods = {
 
   showTransmission(text, ai) {
     if (!this.commsText?.active) return;
-    this.commsLabel.setText(ai ? "CONTROL DE MISIÓN · IA" : "CONTROL DE MISIÓN");
+    this.commsLabel.setText(ai ? tr("CONTROL DE MISIÓN · IA", "MISSION CONTROL · AI") : tr("CONTROL DE MISIÓN", "MISSION CONTROL"));
     // Typewriter: the line appears as it is spoken.
     this.commsTyping?.remove();
     let shown = 0;
@@ -106,8 +107,10 @@ export const flightSceneCommsMethods = {
   // How this pilot flies, so Control never names a key that is not there.
   getControlNames() {
     return this.touchControlsUi?.visible
-      ? { impulso: "botón IMPULSO", girar: "flechas en pantalla", separar: "botón SEPARAR" }
-      : { impulso: "ESPACIO", girar: "teclas A y D", separar: "tecla S" };
+      ? { impulso: tr("botón IMPULSO", "THRUST button"), girar: tr("flechas en pantalla", "on-screen arrows"), separar: tr("botón SEPARAR", "STAGE button") }
+      : this.registry.get("gamepad")?.isActive()
+        ? { impulso: tr("botón A o gatillo RT del mando", "gamepad A button or RT trigger"), girar: tr("stick izquierdo", "left stick"), separar: tr("botón X del mando", "gamepad X button") }
+        : { impulso: tr("ESPACIO", "SPACE"), girar: tr("teclas A y D", "A and D keys"), separar: tr("tecla S", "S key") };
   },
 
   // What Control knows about the flight right now.
@@ -152,7 +155,10 @@ export const flightSceneCommsMethods = {
       this.missionControl.transmit(reply.text, { ai: true, priority: true });
     } else {
       const extra = ownLaunch
-        ? ` Por cierto: un ${ownLaunch.rocket} real despega ${summarizeLaunch(ownLaunch).split(") ")[1] || "pronto"}.`
+        ? tr(
+            ` Por cierto: un ${ownLaunch.rocket} real despega ${summarizeLaunch(ownLaunch).split(") ")[1] || "pronto"}.`,
+            ` By the way: a real ${ownLaunch.rocket} launches ${summarizeLaunch(ownLaunch).split(") ")[1] || "soon"}.`,
+          )
         : "";
       this.missionControl.report("briefing", {}, { cooldown: 0 });
       if (extra) this.missionControl.transmit(extra.trim());
@@ -169,7 +175,7 @@ export const flightSceneCommsMethods = {
 
     if (state.launched && !seen.launched) {
       seen.launched = true;
-      log.events.push({ evento: "Despegue", tiempo_s: round(state.time, 1) });
+      log.events.push({ evento: tr("Despegue", "Liftoff"), tiempo_s: round(state.time, 1) });
       this.missionControl.report("liftoff", telemetry(), { priority: true });
     }
     if (state.altitude > 12 && state.altitude < 40) {
@@ -177,12 +183,12 @@ export const flightSceneCommsMethods = {
     }
     if (!seen.maxq && state.altitude > 12 && state.verticalVelocity > 0) {
       seen.maxq = true;
-      log.events.push({ evento: "Máxima presión aerodinámica", tiempo_s: round(state.time, 1) });
+      log.events.push({ evento: tr("Máxima presión aerodinámica", "Max aerodynamic pressure"), tiempo_s: round(state.time, 1) });
       this.missionControl.report("maxq", telemetry());
     }
     if (!seen.space && state.altitude > 100) {
       seen.space = true;
-      log.events.push({ evento: "Entrada en el espacio · 100 km", tiempo_s: round(state.time, 1) });
+      log.events.push({ evento: tr("Entrada en el espacio · 100 km", "Entering space · 100 km"), tiempo_s: round(state.time, 1) });
       this.missionControl.report("space", telemetry());
     }
     if (state.separationCue && !seen.cue) {
@@ -209,7 +215,7 @@ export const flightSceneCommsMethods = {
     }
     if (state.missionPhase > seen.phase) {
       seen.phase = state.missionPhase;
-      log.events.push({ evento: "fase completada", tiempo_s: round(state.time, 0), fase: state.missionPhase });
+      log.events.push({ evento: tr("Fase completada", "Phase complete"), tiempo_s: round(state.time, 0), fase: state.missionPhase });
       this.missionControl.report("orbit", telemetry(), { cooldown: 0, priority: true });
     }
     const lastStage = state.stage >= (state.stageCount || 1) - 1;
@@ -254,14 +260,23 @@ export const flightSceneCommsMethods = {
     // The panel already gives the reason for a failure; add what the log shows.
     parts.push(
       t.resultado === "éxito"
-        ? `Vuelo de ${formatSeconds(t.tiempo_total_s)} hasta ${t.altura_max_km} km con ${t.combustible_final_pct}% de combustible.`
-        : `Llegaste a ${t.altura_max_km} km de altura en ${formatSeconds(t.tiempo_total_s)}.`,
+        ? tr(
+          `Vuelo de ${formatSeconds(t.tiempo_total_s)} hasta ${t.altura_max_km} km con ${t.combustible_final_pct}% de combustible.`,
+          `A ${formatSeconds(t.tiempo_total_s)} flight up to ${t.altura_max_km} km with ${t.combustible_final_pct}% fuel left.`,
+        )
+        : tr(`Llegaste a ${t.altura_max_km} km de altura en ${formatSeconds(t.tiempo_total_s)}.`, `You reached ${t.altura_max_km} km in ${formatSeconds(t.tiempo_total_s)}.`),
     );
-    if (wasted.length) parts.push(`Soltaste ${wasted[0].etapa} con un ${wasted[0].combustible_tirado_pct}% de combustible dentro: espera a que se vacíe.`);
-    else if (late.length) parts.push(`Tardaste ${formatSeconds(late[0].espera_tras_vaciarse_s)} en separar ${late[0].etapa}: cada segundo sin motor te hace caer.`);
-    else if (t.separaciones.length) parts.push("Separaciones limpias y a tiempo.");
-    if (t.reto?.falta) parts.push(`Para conseguir la insignia: ${t.reto.falta}`);
-    else if (t.resultado !== "éxito") parts.push("Consejo: sigue la flecha verde y separa en cuanto el HUD lo pida.");
+    if (wasted.length) parts.push(tr(
+      `Soltaste ${wasted[0].etapa} con un ${wasted[0].combustible_tirado_pct}% de combustible dentro: espera a que se vacíe.`,
+      `You dropped the ${wasted[0].etapa} with ${wasted[0].combustible_tirado_pct}% fuel still inside: wait until it runs dry.`,
+    ));
+    else if (late.length) parts.push(tr(
+      `Tardaste ${formatSeconds(late[0].espera_tras_vaciarse_s)} en separar ${late[0].etapa}: cada segundo sin motor te hace caer.`,
+      `You took ${formatSeconds(late[0].espera_tras_vaciarse_s)} to drop the ${late[0].etapa}: every second without thrust pulls you down.`,
+    ));
+    else if (t.separaciones.length) parts.push(tr("Separaciones limpias y a tiempo.", "Clean, on-time separations."));
+    if (t.reto?.falta) parts.push(`${tr("Para conseguir la insignia", "To earn the patch")}: ${t.reto.falta}`);
+    else if (t.resultado !== "éxito") parts.push(tr("Consejo: sigue la flecha verde y separa en cuanto el HUD lo pida.", "Tip: follow the green arrow and drop stages as soon as the HUD says so."));
     return parts.join(" ");
   },
 

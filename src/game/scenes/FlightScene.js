@@ -18,6 +18,7 @@ import { flightSceneCommsMethods } from "./flight/FlightSceneComms.js";
 import { flightSceneIssMethods } from "./flight/FlightSceneIss.js";
 import { flightScenePauseMethods } from "./flight/FlightScenePause.js";
 import { RETRY_COUNTDOWN_MS, createFlightRuntimeState } from "./flight/FlightSceneState.js";
+import { tr } from "../i18n.js";
 
 class FlightScene extends Phaser.Scene {
   constructor() {
@@ -177,14 +178,14 @@ class FlightScene extends Phaser.Scene {
 
     if (remainingMs <= 1000 && !sequence.ignitionStarted) {
       sequence.ignitionStarted = true;
-      this.launchCountdownText?.setText("IGNICIÓN").setScale(0.72);
+      this.launchCountdownText?.setText(tr("IGNICIÓN", "IGNITION")).setScale(0.72);
     }
 
     if (remainingMs <= 0) {
       sequence.active = false;
       sequence.completed = true;
       sequence.cameraRelease = { ...this.cameraState, elapsed: 0 };
-      this.launchCountdownText?.setText("¡YA!");
+      this.launchCountdownText?.setText(tr("¡YA!", "GO!"));
       this.tweens.add({
         targets: this.launchCountdownText,
         alpha: 0,

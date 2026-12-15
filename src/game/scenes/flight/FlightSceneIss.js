@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { getIssPosition } from "../../data/realSpace.js";
 import { getPresentationAltitude } from "./FlightSceneUtils.js";
 import { FLIGHT_WORLD } from "../../systems/FlightSimulator.js";
+import { tr } from "../../i18n.js";
 
 // The real International Space Station, drawn where it actually is: its
 // longitude around the planet (the pad sits at Cape Canaveral's) at its real
@@ -18,7 +19,7 @@ export const flightSceneIssMethods = {
     this.issGraphics = this.addWorldObject(this.add.graphics().setDepth(-13));
     this.issLabel = this.addWorldObject(
       this.add
-        .text(0, 0, "ISS · EN VIVO", { fontFamily: "Arial, sans-serif", fontSize: "13px", fontStyle: "bold", color: "#ffe9a8" })
+        .text(0, 0, tr("ISS · EN VIVO", "ISS · LIVE"), { fontFamily: "Arial, sans-serif", fontSize: "13px", fontStyle: "bold", color: "#ffe9a8" })
         .setOrigin(0, 0.5)
         .setDepth(-13)
         .setAlpha(0),

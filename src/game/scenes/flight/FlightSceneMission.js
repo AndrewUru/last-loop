@@ -6,6 +6,7 @@ import { getMissionPhaseChip, getMissionStarChip } from "../../systems/MissionPr
 import { UI_FONT, formatSeconds } from "../../ui/theme.js";
 import { FX_TEXTURES } from "./FlightSceneExhaust.js";
 import { getRingRadius, getRingVisibility, placeAlongClimb } from "./FlightMissionLayout.js";
+import { tr, formatDecimal } from "../../i18n.js";
 
 const RING_COLOR = 0x73f7c0;
 const GOLD = 0xffd166;
@@ -298,8 +299,8 @@ export const flightSceneMissionMethods = {
     const inBand = band && state.launched && state.altitude >= band.from - 1 && state.altitude <= band.to;
     if (inBand && !state.result && state.speed > band.speed * 0.92) {
       return {
-        title: "Max-Q: suelta el motor",
-        body: `No pases de ${formatSpeed(band.speed)} hasta los ${band.to} km.`,
+        title: tr("Max-Q: suelta el motor", "Max-Q: ease off the engine"),
+        body: tr(`No pases de ${formatSpeed(band.speed)} hasta los ${band.to} km.`, `Stay under ${formatSpeed(band.speed)} until ${band.to} km.`),
         tone: "warning",
       };
     }
@@ -339,55 +340,55 @@ export const flightSceneMissionMethods = {
     const mission = this.mission;
     switch (kind) {
       case "title":
-        return [`MISIÓN · ${challenge.title}`, "title"];
+        return [`${tr("MISIÓN", "MISSION")} · ${challenge.title}`, "title"];
       case "phase":
         return getMissionPhaseChip(state);
       case "star":
         return getMissionStarChip(challenge, state, mission, getFuelPercent(state, this.stats));
       case "targets": {
         const { kind: targetKind, count } = challenge.targets;
-        const label = targetKind === "rings" ? "◎ Anillos" : "✦ Piezas";
+        const label = targetKind === "rings" ? tr("◎ Anillos", "◎ Rings") : tr("✦ Piezas", "✦ Parts");
         return [`${label} ${mission.targetsHit}/${count}`, mission.targetsHit >= count ? "good" : "info"];
       }
       case "hazards":
-        return [`Choques ${mission.hazardsHit}`, mission.hazardsHit > 0 ? "bad" : "info"];
+        return [`${tr("Choques", "Hits")} ${mission.hazardsHit}`, mission.hazardsHit > 0 ? "bad" : "info"];
       case "maxQ": {
         const { from, to, speed } = challenge.maxQ;
         const over = mission.maxQSpeed > speed + MAX_Q_TOLERANCE;
         if (state.altitude < from) {
-          return [`Max-Q de ${from} a ${to} km · máx. ${formatSpeed(speed)}`, "muted"];
+          return [tr(`Max-Q de ${from} a ${to} km · máx. ${formatSpeed(speed)}`, `Max-Q ${from}–${to} km · max ${formatSpeed(speed)}`), "muted"];
         }
         if (state.altitude <= to && !over) {
-          const now = state.speed.toFixed(1).replace(".", ",");
+          const now = formatDecimal(state.speed);
           return [`Max-Q ${now} / ${formatSpeed(speed)}`, state.speed > speed * 0.9 ? "warn" : "info"];
         }
-        return over ? [`Max-Q ✖ ${formatSpeed(mission.maxQSpeed)}`, "bad"] : ["Max-Q superada ✓", "good"];
+        return over ? [`Max-Q ✖ ${formatSpeed(mission.maxQSpeed)}`, "bad"] : [tr("Max-Q superada ✓", "Max-Q cleared ✓"), "good"];
       }
       case "wind":
         return Math.abs(state.windGust) > 0.3
-          ? [`Ráfaga ${state.windGust > 0 ? "▶" : "◀"}`, "warn"]
-          : ["Viento fuerte", "muted"];
+          ? [`${tr("Ráfaga", "Gust")} ${state.windGust > 0 ? "▶" : "◀"}`, "warn"]
+          : [tr("Viento fuerte", "Strong wind"), "muted"];
       case "singleBurn":
         if (!state.launched) {
-          return ["Un encendido por etapa", "info"];
+          return [tr("Un encendido por etapa", "One burn per stage"), "info"];
         }
         if (state.missionPhase > 0) {
-          return ["Ascenso cumplido", "muted"];
+          return [tr("Ascenso cumplido", "Ascent complete"), "muted"];
         }
         if (mission.engineLocked) {
-          return ["Etapa apagada · separa", "bad"];
+          return [tr("Etapa apagada · separa", "Stage shut down · drop it"), "bad"];
         }
         // A fresh stage waits for the pilot: it only counts once it is lit.
         return mission.burn.ignitedStage === state.stage || state.fuelRemaining <= 0.01
-          ? ["Motor encendido · no lo sueltes", "warn"]
-          : ["Etapa nueva · enciende y no sueltes", "info"];
+          ? [tr("Motor encendido · no lo sueltes", "Engine lit · don't let go"), "warn"]
+          : [tr("Etapa nueva · enciende y no sueltes", "Fresh stage · light it and hold"), "info"];
       case "time": {
         const left = challenge.maxTime - state.time;
         return [`⏱ ${formatSeconds(state.time)} / ${challenge.maxTime} s`, left <= 0 ? "bad" : left < 10 ? "warn" : "info"];
       }
       case "fuel": {
         const percent = getFuelPercent(state, this.stats);
-        return [`Combustible ${percent}% · mín. ${challenge.minFuel}%`, percent < challenge.minFuel ? "bad" : "info"];
+        return [tr(`Combustible ${percent}% · mín. ${challenge.minFuel}%`, `Fuel ${percent}% · min ${challenge.minFuel}%`), percent < challenge.minFuel ? "bad" : "info"];
       }
       default:
         return ["", "info"];

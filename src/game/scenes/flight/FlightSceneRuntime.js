@@ -21,6 +21,7 @@ import {
   TRAJECTORY_REVEAL_ALTITUDE,
 } from "./FlightSceneConstants.js";
 import { fillDot, getGroundReveal, getRenderPosition, toRenderSpace } from "./FlightSceneUtils.js";
+import { tr } from "../../i18n.js";
 
 function smoothstep(value) {
   const t = Phaser.Math.Clamp(value, 0, 1);
@@ -120,8 +121,8 @@ export const flightSceneRuntimeMethods = {
     this.audio?.playSuccess?.();
     const goal = state.missionPhases[state.missionPhase];
     const total = state.missionPhases.length;
-    const next = goal.type === "raise" ? `sube a ${goal.altitude} km` : "acelera rumbo a la Luna";
-    this.flashBanner("¡En órbita!", `Fase ${state.missionPhase + 1}/${total}: ${next}`, "#9ef6ca");
+    const next = goal.type === "raise" ? tr(`sube a ${goal.altitude} km`, `climb to ${goal.altitude} km`) : tr("acelera rumbo a la Luna", "speed up toward the Moon");
+    this.flashBanner(tr("¡En órbita!", "In orbit!"), `${tr("Fase", "Phase")} ${state.missionPhase + 1}/${total}: ${next}`, "#9ef6ca");
   },
 
   handlePhaseTransition(state) {

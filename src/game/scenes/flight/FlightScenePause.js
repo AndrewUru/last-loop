@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { UI_FONT } from "../../ui/theme.js";
+import { tr } from "../../i18n.js";
 
 // Pausing a flight: P (or a tap on the pause screen) toggles it, and the game
 // pauses on its own when the window loses focus so a flight is never lost to
@@ -24,7 +25,9 @@ export const flightScenePauseMethods = {
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);
     this.pauseHint = this.add
-      .text(0, 0, touch ? "Toca para continuar" : "P / ENTER  continuar      R  reiniciar      M  sonido      ESC  hangar", {
+      .text(0, 0, touch
+        ? tr("Toca para continuar", "Tap to continue")
+        : tr("P / ENTER  continuar      R  reiniciar      M  sonido      ESC  hangar", "P / ENTER  resume      R  restart      M  sound      ESC  hangar"), {
         fontFamily: UI_FONT,
         fontSize: "16px",
         color: "#aebdcb",

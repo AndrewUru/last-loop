@@ -1,187 +1,128 @@
 # 🚀 Last Loop
 
-![Last Loop: un cohete despegando al amanecer](docs/images/last-loop-cover.webp)
+**English** · [Español](README.es.md) · [Play now](https://last-loop.vercel.app/)
 
-**Last Loop** es un arcade de cohetes: eliges uno de diez cohetes legendarios, mantienes pulsado el impulso y lo guías hasta la órbita. Algunas misiones continúan hacia una órbita alta o rumbo a la Luna. Los controles principales son impulso, izquierda, derecha y separación de etapas.
+![Last Loop: a Saturn V in its hangar, ready to roll out](public/assets/showcase-cover.webp)
 
----
+**Last Loop** is an arcade rocket game for the browser. Pick one of ten legendary rockets, from the 1966 Soyuz to Starship, hold thrust and steer it all the way to orbit, dropping each stage as it runs dry. Some missions keep going: up to a higher orbit or out toward the Moon. An AI Mission Control powered by OpenAI talks you through the flight on the radio and reviews your run when you land.
 
-## 🕹️ Cómo se juega
-
-1. **Elige** un cohete en el hangar. Cada uno vuela distinto: potencia, combustible y agilidad.
-2. **Despega:** mantén pulsado el impulso. Los motores rugen un instante sujetos a la plataforma y el cohete se suelta.
-3. **Sigue la flecha verde** que sale del cohete. Si te desvías se vuelve amarilla y el HUD te dice hacia dónde girar.
-4. **Separa cada etapa** con `S` o el botón táctil cuando se agote su combustible. La siguiente etapa tiene su propio depósito.
-5. **Suelta el motor** cuando el HUD lo indique. Para la primera órbita, el cohete planea hasta el **anillo verde**.
-6. **Completa las fases:** algunas misiones terminan en la primera órbita; otras piden subir más o acelerar rumbo a la Luna. Sigue el nuevo objetivo del HUD.
-
-### La regla de la órbita
-
-La ventana orbital empieza a **170 km**, con una velocidad lateral de referencia de **6 km/s** y una trayectoria casi horizontal. Hay que mantener la ventana orbital durante un segundo y medio. El HUD muestra altitud, velocidad, combustible y la instrucción del momento.
-
-La línea de puntos marca adónde irías si soltaras el motor ahora: **verde** si te quedas arriba y **roja** si acabarías cayendo.
-
-### Cómo se pierde
-
-- **Te estrellas:** soltaste el motor demasiado pronto o giraste demasiado bajo.
-- **Te pierdes en el espacio:** subiste recto sin ganar velocidad lateral.
-- **Te quedas sin combustible** antes de llegar a la velocidad orbital.
-
-### Sensación arcade
-
-- **Giro preciso:** un toque corto corrige el rumbo; mantener pulsado acelera suavemente el giro. Al soltar se detiene el giro y, al cambiar de dirección, responde de inmediato. Las ráfagas siguen desviando el cohete en las misiones con viento.
-- **Despegue con fuerza:** sujeción en la plataforma, vibración de la cámara y una nube de humo que se extiende por el suelo. El cohete deja atrás la torre en pocos segundos.
-- **Llamas según el combustible:** queroseno naranja con humo oscuro, hidrógeno casi invisible con vapor blanco, sólidos cegadores con humo espeso y metano limpio con borde azul.
-- **Velocidad:** líneas de aire que aparecen gradualmente desde 12 km y 1,2 km/s, estrellas que pasan a distintas profundidades y un cono de vapor con estampido durante el ascenso, a partir de 20 km y 2 km/s.
-- **Nubes:** cúmulos en el horizonte y una capa que atraviesas a 4 km. Con tormenta, cumulonimbos y relámpagos; de noche, nubes en azul grisáceo.
-- **Del horizonte plano al planeta:** en la plataforma el suelo es plano y, al subir, se curva hasta convertirse en la Tierra vista desde el espacio.
+Free, no sign-up, in **English and Spanish**, on **keyboard, touch and gamepad**.
 
 ---
 
-## 🛬 Entrenamiento de aterrizaje
+## 🕹️ How to play
 
-Desde el botón **ATERRIZAR / PRACTICAR ATERRIZAJE** del hangar puedes practicar la recuperación de la primera etapa del Falcon 9, incluso antes de desbloquearlo en la campaña orbital. Tiene su propia progresión: tierra firme, viento cruzado y barcaza móvil. No altera los desbloqueos de cohetes.
+1. **Pick** a rocket in the hangar. Each one flies differently: power, fuel and agility.
+2. **Lift off:** hold thrust. The engines roar for a moment while the clamps hold, then the rocket lets go.
+3. **Follow the green arrow** coming out of the rocket. If you drift it turns yellow and the HUD tells you which way to turn.
+4. **Drop each stage** with `S` (or the touch button, or `X` on a gamepad) when its tank is empty. The next stage has its own.
+5. **Cut the engine** when the HUD says so. For the first orbit, the rocket coasts into the **green ring**.
+6. **Finish the phases:** some missions end at the first orbit; others ask you to climb higher or speed off toward the Moon.
 
-- Comienzas a 600 m, descendiendo, con combustible para 22, 20 o 18 segundos de motor según el nivel.
-- Usa los mismos controles de impulso y giro que en el vuelo, o los botones táctiles.
-- Aterriza con ambas patas dentro de la plataforma, velocidad vertical ≤ 4 m/s, lateral ≤ 3 m/s e inclinación ≤ 10°.
-- Recibes hasta 1.000 puntos: precisión (400), suavidad (400) y combustible (200). La mejor puntuación se guarda en este navegador cuando el almacenamiento está disponible.
-- El entrenamiento se pausa al perder el foco. ENTER comienza, continúa o reinicia; ESC vuelve al hangar.
+**The orbit rule:** the orbit window starts at **170 km** with about **6 km/s** of sideways speed and a nearly level path, held for a second and a half. The dotted line shows where you would go if you cut the engine now: **green** if you would stay up, **red** if you would fall.
 
-La física está en `src/game/systems/LandingModel.js` y la escena en `src/game/scenes/LandingScene.js`. Se integra con pasos fijos de 1/120 s y conserva el intento al redimensionar la ventana. El propulsor se dibuja como una primera etapa con patas, sin reutilizar la ilustración del cohete completo.
+### Ten rockets, ten missions
 
-Pruebas de física: `npm test`.
+Reaching orbit unlocks the next rocket; completing the whole mission earns its star and patch.
 
----
+| #   | Rocket       | Year | Mission                 | What it asks                                                    |
+| :-- | :----------- | :--- | :---------------------- | :-------------------------------------------------------------- |
+| 1   | Soyuz        | 1966 | First Orbit             | Reach orbit                                                     |
+| 2   | Saturn V     | 1967 | Bound for the Moon      | After orbit, speed up to 10 km/s toward the Moon                |
+| 3   | Space Shuttle| 1981 | Hubble Mission          | Collect the 4 parts and climb to 300 km                         |
+| 4   | Energia      | 1987 | Storm over Baikonur     | Fly through gusting winds and climb to 280 km                   |
+| 5   | Ariane 5     | 1996 | Fragile Cargo           | Stay under 2.0 km/s between 10 and 35 km (Max-Q), then 340 km   |
+| 6   | Falcon 9     | 2010 | Night at Cape Canaveral | Fly at night to 260 km with ≥ 12% fuel left                     |
+| 7   | Electron     | 2017 | Slalom                  | Fly through all 5 rings                                         |
+| 8   | Falcon Heavy | 2018 | Single Burn             | One burn per stage on the way up, then 360 km                   |
+| 9   | SLS          | 2022 | Debris Field            | Dodge the debris and speed up to 10.5 km/s toward the Moon      |
+| 10  | Starship     | 2023 | Legend                  | Fly through 6 rings and reach 300 km in under 170 s             |
 
-## 🌍 Cohetes y misiones
+The hangar shows a **reference flight** for each rocket (what a perfect pilot gets, computed by the same physics) next to **your best**, so there is always something to beat.
 
-Cada cohete tiene una misión que solo cuenta si vuelas con ese cohete. Con llegar a la órbita se desbloquea el siguiente; al cumplir todas las fases y retos ganas además la estrella. En las misiones de órbita alta basta con apuntar a la flecha, impulsar y soltar el motor: el cohete frena solo al llegar. Todas empiezan por alcanzar la órbita:
+### Landing training
 
-| #   | Cohete                 | Año  | Misión                  | Qué hay que hacer                                                      |
-| :-- | :--------------------- | :--- | :---------------------- | :--------------------------------------------------------------------- |
-| 1   | Soyuz                  | 1966 | Primera órbita          | Llegar a la órbita                                                     |
-| 2   | Saturno V              | 1967 | Rumbo a la Luna         | Tras alcanzar la órbita, acelerar hasta 10 km/s rumbo a la Luna |
-| 3   | Transbordador espacial | 1981 | Misión Hubble           | Recoger las 4 piezas y subir a 300 km |
-| 4   | Energía                | 1987 | Tormenta en Baikonur    | Volar con ráfagas de viento y subir a 280 km |
-| 5   | Ariane 5               | 1996 | Carga delicada          | No pasar de 2,0 km/s entre 10 y 35 km (Max-Q) y subir a 340 km |
-| 6   | Falcon 9               | 2010 | Noche en Cabo Cañaveral | Volar de noche hasta 260 km y terminar con ≥ 12% de combustible |
-| 7   | Electron               | 2017 | Slalom                  | Pasar por los 5 anillos                                                |
-| 8   | Falcon Heavy           | 2018 | Encendido único         | Un encendido por etapa durante el ascenso; después, subir a 360 km |
-| 9   | SLS                    | 2022 | Campo de escombros      | Evitar los escombros y acelerar hasta 10,5 km/s rumbo a la Luna |
-| 10  | Starship               | 2023 | Leyenda                 | Pasar por los 6 anillos y subir a 300 km en menos de 170 s |
+From the hangar you can also practise landing a Falcon 9 first stage: solid ground, crosswind and a moving droneship at sea. Touch down with both legs on the pad, under 4 m/s, nearly upright. Scored out of 1,000 with gold, silver and bronze medals, and your best attempt flies with you as a ghost.
 
-Los anillos, las piezas y los escombros se colocan a lo largo del ascenso perfecto de cada cohete, alternando lados para que haya que corregir el rumbo. Durante el vuelo, bajo el HUD, se ve cómo va la misión. Si llegas a la órbita sin cumplirla, la pantalla final te dice qué faltó.
+### Controls
 
-El seguimiento muestra la fase actual y si la estrella sigue en juego. Un choque, superar Max-Q, agotar el tiempo del reto o gastar la reserva exigida avisa de que ese vuelo ya no dará estrella; aún puedes alcanzar la órbita para desbloquear el siguiente cohete. Al terminar puedes volar directamente el cohete recién desbloqueado o reintentar para conseguir la estrella pendiente.
+| Action           | Keyboard              | Touch              | Gamepad          |
+| :--------------- | :-------------------- | :----------------- | :--------------- |
+| Thrust           | `SPACE`, `W` or `↑`   | Hold `THRUST`      | `A` or `RT`      |
+| Steer            | `A` / `D` or `←` / `→`| `◀` `▶` buttons    | Left stick / D-pad |
+| Drop stage       | `S`                   | `STAGE` button     | `X`              |
+| Pause            | `P`                   | Automatic          | `Start`          |
+| Retry            | `R` (paused or done)  | _Retry_ button     | `Y`              |
+| Launch / confirm | `ENTER`               | Button             | `A`              |
+| Back to hangar   | `ESC`                 | _Hangar_ button    | `Back` (`B` in menus) |
+| Zoom             | Wheel / `+` `−`       | Pinch              | —                |
+| Sound on / off   | `M`                   | _Sound_ button     | —                |
 
-**Récords:** el hangar muestra para cada cohete lo que consigue un **vuelo perfecto** (tiempo y combustible sobrante) y **tu mejor marca**, para que siempre haya algo que mejorar aunque la misión ya esté cumplida.
-
-## 🎮 Controles
-
-### Base de lanzamiento
-
-La portada y el hangar comparten una única pantalla: elige un cohete, consulta su misión y despega. En móvil el botón de lanzamiento permanece visible mientras exploras la colección. **Cómo jugar** explica los controles; los botones admiten teclado y la interfaz respeta la preferencia de movimiento reducido.
-
-Control de Misión muestra si OpenAI está disponible. Puedes pedir consejos de vuelo o información sobre el cohete seleccionado; cuando la IA no responde, se muestra un consejo local identificado como tal.
-
-**Invita a un piloto** comparte un enlace al cohete. Al terminar una misión, **Retar amigos** añade tu tiempo al enlace: quien lo abra verá la marca que debe superar y el resultado comparará ambos tiempos al completar la misma misión. Son retos amistosos sin clasificación global ni verificación del tiempo compartido. Los enlaces no desbloquean cohetes ni alteran la progresión.
-
-| Acción          | Teclado               | Móvil              |
-| :-------------- | :-------------------- | :----------------- |
-| Impulso         | `ESPACIO`, `W` o `↑`  | Mantener `IMPULSO` |
-| Girar           | `A` / `D` o `←` / `→` | Botones `◀` `▶`    |
-| Separar etapa   | `S`                   | Botón de separación |
-| Volver a hangar | `ESC`                 | Botón _Hangar_     |
-| Lanzar / seguir | `ENTER`               | Botón              |
-| Pausa           | `P`                   | Automática al salir de la app; toca para seguir |
-| Reiniciar vuelo | `R` (en pausa o al terminar) | Botón _Reintentar_ |
-| Sonido sí / no  | `M`                   | Botón _Sonido_ en la portada |
-
-En el móvil se puede girar e impulsar a la vez con dos dedos.
+On a phone you can steer and thrust at the same time with two thumbs. The HUD switches its hints to whatever you are holding.
 
 ---
 
-## 🛠️ Stack tecnológico
+## 🤖 AI Mission Control (OpenAI)
 
-- **Motor:** [Phaser 3](https://phaser.io/)
-- **Build:** [Vite](https://vitejs.dev/)
-- **Lenguaje:** JavaScript (ES Modules)
+The game is fully playable offline, but with an OpenAI key on the server Mission Control comes alive. All of it runs through the **Responses API** from a small server route; the key never reaches the browser.
 
-## 🚀 Instalación y uso local
+- **Pre-launch briefing** mixing your mission with **real space news**: the next real launches (Launch Library 2) and where the ISS is right now.
+- **Live radio calls** on each flight event (liftoff, Max-Q, staging, Kármán line, orbit, failure) written from the actual telemetry, with no reasoning so they land within the 4.5 s the game waits.
+- **Post-flight debrief**: what happened, why, and one concrete thing to try next.
+- **Ask the engineer** in the hangar: questions about the selected rocket or how to reach orbit.
+- Replies come in the player's language. If the AI is slow, off or rate-limited, the game falls back to its own lines and labels them as local.
+- Optional ElevenLabs voice for the radio; without it the browser's speech synthesis reads the lines.
 
-La IA de Control de Misión está disponible para cualquier jugador que acceda al servidor, sin registro ni claves personales. Genera el briefing, las comunicaciones de radio y el análisis del vuelo. Las claves se configuran una sola vez en el servidor y no se envían al navegador.
+## 🛠️ Tech
 
-Requiere **Node.js** v22 o superior.
+- **Engine:** [Phaser 3](https://phaser.io/) with a hand-written flight model (`src/game/systems/FlightModel.js`) integrated at fixed 1/120 s steps.
+- **UI:** the hangar and flight report are plain HTML/CSS over the canvas; the HUD is drawn in Phaser.
+- **Audio:** procedural engine roar, staging bangs, sonic booms and radio static with the Web Audio API.
+- **AI:** OpenAI Responses API (`server/ai.js`), shared by the Vite dev server, a Node/Express server and Vercel functions.
+- **Build:** [Vite](https://vitejs.dev/), JavaScript ES modules. **Tests:** `node --test` (physics, missions, landing, AI routes, sharing, gamepad mapping).
+- **Languages:** `src/game/i18n.js`. Strings live next to the code that uses them as `tr("español", "English")`; the browser language picks one, the **EN / ES** button switches, `?lang=en|es` forces it.
 
-Configura `OPENAI_API_KEY` en `.env.local` o en las variables privadas de tu alojamiento. El juego usa OpenAI (`gpt-6-luna`); la clave se crea en [platform.openai.com](https://platform.openai.com/api-keys). Como todas las partidas usan esa clave, fija un límite de gasto en tu cuenta de OpenAI. `.env.example` contiene las variables disponibles, sin secretos.
+## 🚀 Run it locally
 
-`ELEVENLABS_API_KEY` habilita la voz opcional; sin ella se usa la voz del navegador. Si la IA falla o no hay clave, el juego conserva sus comunicaciones locales.
+Requires **Node.js 22+**.
 
-| Acción                    | Comando           |
-| :------------------------ | :---------------- |
-| **Instalar dependencias** | `npm install`     |
-| **Iniciar desarrollo**    | `npm run dev`     |
-| **Generar build**         | `npm run build`   |
-| **Previsualizar build**   | `npm run preview` |
-| **Servir juego e IA en producción** | `npm start` |
+```bash
+npm install
+npm run dev
+```
 
-### Acceso público a la IA
+Open the address Vite prints. To enable the AI, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`, `ELEVENLABS_API_KEY`). Every player shares that key, so set a spending limit on your OpenAI account.
 
-**Vercel:** el repositorio incluye las funciones `api/ai/[route].js` y `api/tts.js`. Configura `OPENAI_API_KEY` en las variables privadas del proyecto para Production (y Preview si quieres probar allí) y despliega esta versión. `vercel.json` mantiene el build Vite en `dist/` y añade las funciones Node.js; no necesitas ejecutar `npm start` en Vercel. El dominio público debe permitir visitas sin autenticación de Vercel.
+| Task                        | Command           |
+| :-------------------------- | :---------------- |
+| Dev server                  | `npm run dev`     |
+| Tests                       | `npm test`        |
+| Production build            | `npm run build`   |
+| Serve the build and the AI  | `npm start`       |
 
-En un alojamiento con Node.js, configura la clave privada, ejecuta `npm ci` y `npm run build`, y usa `npm start` como comando de arranque. El servidor escucha en `0.0.0.0` y en `PORT` (3000 por defecto), y sirve tanto `dist/` como `/api/ai/*` y `/api/tts` bajo el mismo dominio. El alojamiento debe exponer ese puerto mediante su URL pública HTTPS. Comprueba `/api/ai/status`: informa de `enabled`, `provider` y `model` sin revelar la clave.
+**Deploying:** on Vercel, set `OPENAI_API_KEY` in the project's environment variables and deploy; `vercel.json` builds Vite into `dist/` and serves `api/ai/[route].js` and `api/tts.js` as functions. On any Node host, run `npm ci && npm run build` and start with `npm start` (listens on `PORT`, default 3000). A static-only upload of `dist/` works but without the AI. AI routes are rate limited per IP and per process; see [README.es.md](README.es.md) for proxy settings and analytics details.
 
-En la red local, `npm run dev` también admite jugadores desde otros dispositivos usando la dirección de red que muestra Vite. `npm run preview -- --host 0.0.0.0` sirve el build y las mismas rutas para comprobarlo. Para publicación utiliza `npm start`.
-
-Subir únicamente `dist/` a un alojamiento estático **no habilita la IA**: hace falta ejecutar el servidor. No copies `.env` al directorio público ni uses nombres `VITE_` para las claves.
-
-Las peticiones tienen un límite de 60 por IP y 300 en total por minuto y proceso; al agotarlo, el juego usa sus respuestas locales. En el servidor Node.js, generación y voz comparten los contadores; en Vercel cada función tiene los suyos. Se limitan también el tamaño del JSON y los métodos HTTP. En Vercel se usa la IP proporcionada por su infraestructura. En otros alojamientos con proxy, configura `TRUST_PROXY_HOPS` con el número exacto de saltos de confianza para distinguir las IP; sin configurarlo, las conexiones que lleguen por el mismo proxy compartirán el límite. Con varias instancias, añade un límite compartido en el alojamiento: los contadores en memoria se reinician al reiniciar cada proceso y no constituyen un tope global de gasto.
-
-### Estadísticas de uso
-
-El juego publicado cuenta visitas con Vercel Web Analytics, de forma anónima y sin cookies (hay que activarlo en el proyecto). Cada pantalla aparece como una página:
-
-- `/vuelo/<cohete>`: empieza un vuelo. `/vuelo/<cohete>/fallo`, `/orbita` o `/estrella`: cómo terminó. Los que no tienen final se abandonaron.
-- `/aterrizaje/<nivel>/logrado` o `/fallo`: cada intento de aterrizaje.
-- `/compartir/<cohete>`: alguien compartió su vuelo.
-
-En desarrollo y en la red local no se envía nada.
-
-## 📂 Estructura del proyecto
+## 📂 Project layout
 
 ```text
 src/
 ├── game/
-│   ├── scenes/        # Portada (Boot), hangar (Hangar) y vuelo (Flight)
-│   │   └── flight/    # Partes del vuelo: cámara, escape, nubes, velocidad, misión, entorno
-│   ├── systems/       # Física de vuelo, fases, predicción del vuelo perfecto, misiones
-│   ├── data/          # Los cohetes (estadísticas, datos reales, misiones) y el arte compartido
-│   └── ui/            # HUD de vuelo, controles táctiles y tema visual
-└── main.js            # Punto de entrada de Phaser
-art/                   # Ilustraciones originales: cohetes, parches, Tierra, torre y nubes (no se publican)
-public/assets/rockets/ # Cohetes recortados que carga el juego
-public/assets/patches/ # Parches de misión, uno por cohete
-public/assets/world/   # La Tierra, la torre de lanzamiento y las nubes
-tools/                 # Script para preparar las ilustraciones
+│   ├── scenes/        # Boot, Hangar, Flight (split into flight/*) and Landing
+│   ├── systems/       # Flight physics, phases, missions, staging, landing, audio, gamepad
+│   ├── ai/            # Mission Control client and radio queue
+│   ├── data/          # Rockets, missions and live space data
+│   ├── ui/            # Hangar, HUD, touch controls, flight report, share card
+│   └── i18n.js        # English / Spanish
+└── main.js
+server/                # OpenAI and TTS routes, request guard, production server
+api/                   # The same routes as Vercel functions
+public/assets/         # Rockets, patches, world art, UI kit, covers
+tools/                 # Art preparation and cover generation (Python + Pillow)
+tests/                 # node --test suites
 ```
 
-### Añadir o cambiar un cohete
+To add a rocket, drop its art in `art/rockets/` and `art/patches/`, prepare it with `tools/prepare_art.py`, and add it to `src/game/data/rockets.js`. Missions are built from reusable rules (`targets`, `hazards`, `maxQ`, `wind`, `night`, `singleBurn`, `maxTime`, `minFuel`, `goal`).
 
-1. Guarda la ilustración original en `art/rockets/` (PNG con fondo transparente, morro hacia arriba) y su parche de misión en `art/patches/`.
-2. Prepáralos para el juego (necesita Python con Pillow):
-   ```bash
-   python tools/prepare_art.py "art/rockets/Mi cohete.png" public/assets/rockets/mi-cohete.png --height 768
-   python tools/prepare_art.py "art/patches/Mi parche.png" public/assets/patches/mi-cohete.webp --box 320
-   ```
-   El script recorta el margen transparente y reduce la imagen (a 768 px de alto, o dentro de un cuadrado de 320 px).
-3. Añádelo a la lista de `src/game/data/rockets.js` con el mismo `id`. El orden de la lista es el orden de desbloqueo.
+## Credits
 
-Las misiones se definen en el mismo archivo combinando reglas (`targets`, `hazards`, `maxQ`, `wind`, `night`, `singleBurn`, `maxTime`, `minFuel`), así que es fácil crear nuevas.
-
-### Ajustar el vuelo
-
-- **Física:** `systems/FlightModel.js` (`FLIGHT_WORLD`). La gravedad se desvanece a medida que el cohete gana velocidad lateral, así que "ir de lado lo bastante rápido" es literalmente lo que lo mantiene en órbita.
-- **Tiempo de simulación:** `systems/FlightSimulator.js` integra a 1/120 s y acumula el tiempo entre fotogramas. Las pausas largas del navegador se limitan a 250 ms por actualización para evitar saltos al volver.
-- **Aspecto:** `scenes/flight/FlightSceneConstants.js`. Ahí se ajusta cuánto se exagera la subida cerca del suelo, cuándo desaparece la plataforma, cuándo se curva el horizonte y cómo encuadra la cámara.
-- **Nubes:** las capas y la altitud a la que se atraviesan están al principio de `scenes/flight/FlightSceneClouds.js`.
+Game design and development by Andres Tobio. Rocket, patch and world illustrations are original artwork made for this project (sources in `art/`), prepared with the scripts in `tools/`. Real-time launch data from [Launch Library 2](https://thespacedevs.com/llapi) and ISS position from [wheretheiss.at](https://wheretheiss.at/).

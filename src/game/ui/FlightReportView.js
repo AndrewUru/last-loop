@@ -1,4 +1,5 @@
 import { formatSeconds } from "./theme.js";
+import { tr } from "../i18n.js";
 import "./flight-report.css";
 
 const asset = (path) => `${import.meta.env.BASE_URL}assets/${path}`;
@@ -13,12 +14,12 @@ export default class FlightReportView {
     this.root.className = `flight-report fr-${report.tone}`;
     this.root.setAttribute("aria-labelledby", "fr-title");
     this.root.innerHTML = `
-      <header class="fr-header"><span class="fr-wordmark">LAST<span>LOOP</span> <small>INFORME DE VUELO</small></span><button data-report-action="hangar" class="fr-close" aria-label="Volver al hangar">Hangar <span aria-hidden="true">↗</span></button></header>
+      <header class="fr-header"><span class="fr-wordmark">LAST<span>LOOP</span> <small>${tr("INFORME DE VUELO", "FLIGHT REPORT")}</small></span><button data-report-action="hangar" class="fr-close" aria-label="${tr("Volver al hangar", "Back to hangar")}">Hangar <span aria-hidden="true">↗</span></button></header>
       <div class="fr-scroll">
-        <section class="fr-intro"><div><p class="fr-eyebrow" data-badge></p><h1 id="fr-title" tabindex="-1"></h1><p class="fr-reason"></p><p class="fr-record" hidden></p></div><img class="fr-patch" alt="Insignia de la misión"></section>
-        <div class="fr-stats" aria-label="Telemetría final"><div><span>TIEMPO DE VUELO</span><strong data-time></strong></div><div><span>ALTURA MÁXIMA</span><strong data-altitude></strong></div><div><span>COMBUSTIBLE FINAL</span><strong data-fuel></strong></div></div>
-        <div class="fr-grid"><section class="fr-mission"><p class="fr-eyebrow">TU MISIÓN</p><h2 data-mission></h2><p data-mission-status></p><ul class="fr-missed"></ul><div class="fr-unlock" hidden><img alt=""><div><small>NUEVO COHETE DESBLOQUEADO</small><strong data-unlock></strong><span>Tu próxima aventura está lista.</span></div></div><p class="fr-challenge" hidden></p><details class="fr-timeline"><summary>Así fue tu vuelo <span>+</span></summary><ol></ol></details></section><section class="fr-coach" aria-label="Análisis del vuelo"><div class="fr-coach-heading"><span aria-hidden="true">✳</span><div><p class="fr-eyebrow">CONTROL DE MISIÓN</p><h2>Un intento. Un aprendizaje.</h2></div></div><p class="fr-debrief" aria-live="polite">Preparando el informe de tu vuelo.</p><p class="fr-ai-status" role="status">Consejo de vuelo</p><div class="fr-coach-footer">La próxima vez, prueba un cambio a la vez.</div></section></div>
-        <div class="fr-share"><div><strong>Un vuelo que merece contarse.</strong><p>Comparte tu resultado y reta a otro piloto.</p></div><div class="fr-share-actions"><button data-report-action="download" disabled>Preparando tarjeta…</button><button data-report-action="share">Retar a un amigo ↗</button></div></div>
+        <section class="fr-intro"><div><p class="fr-eyebrow" data-badge></p><h1 id="fr-title" tabindex="-1"></h1><p class="fr-reason"></p><p class="fr-record" hidden></p></div><img class="fr-patch" alt="${tr("Insignia de la misión", "Mission patch")}"></section>
+        <div class="fr-stats" aria-label="${tr("Telemetría final", "Final telemetry")}"><div><span>${tr("TIEMPO DE VUELO", "FLIGHT TIME")}</span><strong data-time></strong></div><div><span>${tr("ALTURA MÁXIMA", "MAX ALTITUDE")}</span><strong data-altitude></strong></div><div><span>${tr("COMBUSTIBLE FINAL", "FUEL LEFT")}</span><strong data-fuel></strong></div></div>
+        <div class="fr-grid"><section class="fr-mission"><p class="fr-eyebrow">${tr("TU MISIÓN", "YOUR MISSION")}</p><h2 data-mission></h2><p data-mission-status></p><ul class="fr-missed"></ul><div class="fr-unlock" hidden><img alt=""><div><small>${tr("NUEVO COHETE DESBLOQUEADO", "NEW ROCKET UNLOCKED")}</small><strong data-unlock></strong><span>${tr("Tu próxima aventura está lista.", "Your next adventure is ready.")}</span></div></div><p class="fr-challenge" hidden></p><details class="fr-timeline"><summary>${tr("Así fue tu vuelo", "How your flight went")} <span>+</span></summary><ol></ol></details></section><section class="fr-coach" aria-label="${tr("Análisis del vuelo", "Flight analysis")}"><div class="fr-coach-heading"><span aria-hidden="true">✳</span><div><p class="fr-eyebrow">${tr("CONTROL DE MISIÓN", "MISSION CONTROL")}</p><h2>${tr("Un intento. Un aprendizaje.", "One attempt. One lesson.")}</h2></div></div><p class="fr-debrief" aria-live="polite">${tr("Preparando el informe de tu vuelo.", "Preparing your flight report.")}</p><p class="fr-ai-status" role="status">${tr("Consejo de vuelo", "Flight tip")}</p><div class="fr-coach-footer">${tr("La próxima vez, prueba un cambio a la vez.", "Next time, try one change at a time.")}</div></section></div>
+        <div class="fr-share"><div><strong>${tr("Un vuelo que merece contarse.", "A flight worth sharing.")}</strong><p>${tr("Comparte tu resultado y reta a otro piloto.", "Share your result and challenge another pilot.")}</p></div><div class="fr-share-actions"><button data-report-action="download" disabled>${tr("Preparando tarjeta…", "Preparing card…")}</button><button data-report-action="share">${tr("Retar a un amigo ↗", "Challenge a friend ↗")}</button></div></div>
         <p class="fr-share-status" role="status"></p>
       </div>
       <footer class="fr-actions"><button data-report-action="secondary" class="fr-secondary"></button><button data-report-action="primary" class="fr-primary"><span></span>${arrow}</button></footer>`;
@@ -31,7 +32,7 @@ export default class FlightReportView {
     text("[data-altitude]", `${Math.round(result.maxAltitude)} km`);
     text("[data-fuel]", `${result.fuelPercent}%`);
     text("[data-mission]", rocket.challenge.title);
-    text("[data-mission-status]", result.challenge.achieved ? "★ Insignia conseguida. La misión lleva tu firma." : result.challenge.orbited ? "Órbita alcanzada. Todavía puedes conseguir la insignia." : "La misión sigue abierta. Cada vuelo cuenta para aprender.");
+    text("[data-mission-status]", result.challenge.achieved ? tr("★ Insignia conseguida. La misión lleva tu firma.", "★ Patch earned. This mission has your name on it.") : result.challenge.orbited ? tr("Órbita alcanzada. Todavía puedes conseguir la insignia.", "Orbit reached. You can still earn the patch.") : tr("La misión sigue abierta. Cada vuelo cuenta para aprender.", "The mission is still open. Every flight teaches you something."));
     text("[data-report-action=primary] span", report.primary);
     text("[data-report-action=secondary]", report.secondary);
     this.root.querySelector(".fr-patch").src = asset(`patches/${rocket.id}.webp`);
@@ -93,20 +94,20 @@ export default class FlightReportView {
 
   setDebrief(text, ai, { pending = false } = {}) {
     this.root.querySelector(".fr-debrief").textContent = text;
-    this.root.querySelector(".fr-ai-status").textContent = ai ? "Análisis personalizado con OpenAI" : pending ? "Consejo local · preparando análisis con IA…" : "Consejo local · disponible sin IA";
+    this.root.querySelector(".fr-ai-status").textContent = ai ? tr("Análisis personalizado con OpenAI", "Personalized analysis by OpenAI") : pending ? tr("Consejo local · preparando análisis con IA…", "Local tip · preparing AI analysis…") : tr("Consejo local · disponible sin IA", "Local tip · works without AI");
   }
 
   setShareReady(ready) {
     if (!this.root.isConnected) return;
     const button = this.root.querySelector("[data-report-action=download]");
     button.disabled = !ready || this.navigating;
-    button.textContent = ready ? "Guardar tarjeta ↓" : "Tarjeta no disponible";
+    button.textContent = ready ? tr("Guardar tarjeta ↓", "Save card ↓") : tr("Tarjeta no disponible", "Card unavailable");
   }
 
   setShareBusy(busy) {
     const button = this.root.querySelector("[data-report-action=share]");
     button.disabled = busy || this.navigating;
-    button.textContent = busy ? "Compartiendo…" : "Retar a un amigo ↗";
+    button.textContent = busy ? tr("Compartiendo…", "Sharing…") : tr("Retar a un amigo ↗", "Challenge a friend ↗");
   }
 
   announce(text) {

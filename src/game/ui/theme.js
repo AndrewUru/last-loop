@@ -1,4 +1,7 @@
 // Shared look for every screen: one font, one panel style, one palette.
+import { tr, formatDecimal } from "../i18n.js";
+
+export { formatDecimal };
 export const UI_FONT = '"Segoe UI", "Trebuchet MS", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export const UI_COLORS = {
@@ -28,14 +31,9 @@ export function addText(scene, x, y, text, { size = 16, color = UI_COLORS.text, 
   });
 }
 
-// Numbers are shown the Spanish way, with a decimal comma.
-export function formatDecimal(value, digits = 1) {
-  return value.toFixed(digits).replace(".", ",");
-}
-
 // One decimal, so a time just under a challenge limit never rounds up to it.
 export function formatSeconds(seconds) {
-  return `${seconds.toFixed(1).replace(".", ",")} s`;
+  return `${formatDecimal(seconds)} s`;
 }
 
 export function drawPanel(graphics, x, y, width, height, { radius = 14, alpha = 0.85, edgeAlpha = 0.22 } = {}) {
@@ -50,7 +48,7 @@ export function drawPanel(graphics, x, y, width, height, { radius = 14, alpha = 
 // system rather than its own clicks.
 export function addSoundToggle(scene, x, y, { size = 13, padding = { x: 10, y: 12 } } = {}) {
   const audio = scene.registry.get("audio");
-  const label = () => (audio?.muted ? "SONIDO: NO" : "SONIDO: SÍ");
+  const label = () => (audio?.muted ? tr("SONIDO: NO", "SOUND: OFF") : tr("SONIDO: SÍ", "SOUND: ON"));
   const button = addText(scene, x, y, label(), {
     size,
     bold: true,

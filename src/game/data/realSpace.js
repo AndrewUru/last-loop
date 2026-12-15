@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 // Live data from the real space world, used for immersion:
 //   Launch Library 2 (thespacedevs.com): the next real launches.
 //   wheretheiss.at: where the International Space Station is right now.
@@ -95,13 +96,13 @@ export async function getIssPosition() {
 export function describeWhen(net) {
   const ms = new Date(net).getTime() - Date.now();
   if (!Number.isFinite(ms)) return "";
-  if (ms < 0) return "en curso";
+  if (ms < 0) return tr("en curso", "under way");
   const minutes = Math.round(ms / 60000);
-  if (minutes < 60) return `en ${minutes} min`;
+  if (minutes < 60) return tr(`en ${minutes} min`, `in ${minutes} min`);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `en ${hours} h`;
+  if (hours < 24) return tr(`en ${hours} h`, `in ${hours} h`);
   const days = Math.round(hours / 24);
-  return days === 1 ? "mañana" : `en ${days} días`;
+  return days === 1 ? tr("mañana", "tomorrow") : tr(`en ${days} días`, `in ${days} days`);
 }
 
 // A short, speakable summary for prompts and tickers.

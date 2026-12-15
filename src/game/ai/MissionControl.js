@@ -1,4 +1,5 @@
 import { AiClient } from "./AiClient.js";
+import { LANG, tr } from "../i18n.js";
 
 // The voice on the radio. Each flight event becomes one short transmission:
 // written by the configured AI when enabled, otherwise picked from the built-in
@@ -6,19 +7,52 @@ import { AiClient } from "./AiClient.js";
 // browser's speech synthesis (unless the game is muted).
 
 const BUILT_IN = {
-  briefing: [
-    "Aquí Control. Sistemas en verde, piloto. Sigue la flecha y separa cada etapa en cuanto se vacíe.",
-    "Control a piloto: cuenta atrás en marcha. Despegue vertical, giro suave a la derecha y a por la órbita.",
-  ],
-  liftoff: ["¡Despegue confirmado! Torre despejada.", "Despegue. Tenemos ascenso nominal.", "¡Arriba! La torre queda atrás."],
-  maxq: ["Entrando en Max-Q, máxima presión aerodinámica.", "Max-Q. Mantén el rumbo, piloto."],
-  stageEmpty: ["Etapa agotada. Separa ya, piloto.", "Combustible a cero en esta etapa: ¡separación!"],
-  separation: ["Separación confirmada. Encendido de la siguiente etapa.", "Etapa fuera. Buen trabajo, sigue la flecha."],
-  space: ["Superas los 100 km: bienvenido al espacio.", "Línea de Kármán superada. Ya estás en el espacio."],
-  orbit: ["¡Órbita confirmada! Siguiente objetivo en pantalla.", "Inserción orbital nominal. Prepárate para la siguiente fase."],
-  success: ["Misión cumplida. Control felicita a la tripulación.", "Objetivo alcanzado. Gran vuelo, piloto."],
-  failure: ["Perdimos el vehículo. Revisemos la telemetría y lo intentamos otra vez.", "Fallo de misión. Tranquilo, piloto: analizamos y volvemos a intentarlo."],
-  lowFuel: ["Atención: combustible bajo en la última etapa.", "Combustible bajo. Gestiona cada segundo de motor."],
+  briefing: tr(
+    [
+      "Aquí Control. Sistemas en verde, piloto. Sigue la flecha y separa cada etapa en cuanto se vacíe.",
+      "Control a piloto: cuenta atrás en marcha. Despegue vertical, giro suave a la derecha y a por la órbita.",
+    ],
+    [
+      "Control here. All systems go, pilot. Follow the arrow and drop each stage as soon as it's empty.",
+      "Control to pilot: countdown is running. Straight up, gentle turn to the right, and on to orbit.",
+    ],
+  ),
+  liftoff: tr(
+    ["¡Despegue confirmado! Torre despejada.", "Despegue. Tenemos ascenso nominal.", "¡Arriba! La torre queda atrás."],
+    ["Liftoff confirmed! Tower cleared.", "Liftoff. We have a nominal ascent.", "Up you go! The tower is behind you."],
+  ),
+  maxq: tr(
+    ["Entrando en Max-Q, máxima presión aerodinámica.", "Max-Q. Mantén el rumbo, piloto."],
+    ["Entering Max-Q, maximum aerodynamic pressure.", "Max-Q. Hold your heading, pilot."],
+  ),
+  stageEmpty: tr(
+    ["Etapa agotada. Separa ya, piloto.", "Combustible a cero en esta etapa: ¡separación!"],
+    ["Stage depleted. Separate now, pilot.", "Zero fuel in this stage: separation!"],
+  ),
+  separation: tr(
+    ["Separación confirmada. Encendido de la siguiente etapa.", "Etapa fuera. Buen trabajo, sigue la flecha."],
+    ["Separation confirmed. Next stage ignition.", "Stage away. Nice work, follow the arrow."],
+  ),
+  space: tr(
+    ["Superas los 100 km: bienvenido al espacio.", "Línea de Kármán superada. Ya estás en el espacio."],
+    ["Passing 100 km: welcome to space.", "Kármán line crossed. You're in space now."],
+  ),
+  orbit: tr(
+    ["¡Órbita confirmada! Siguiente objetivo en pantalla.", "Inserción orbital nominal. Prepárate para la siguiente fase."],
+    ["Orbit confirmed! Next objective on screen.", "Nominal orbit insertion. Get ready for the next phase."],
+  ),
+  success: tr(
+    ["Misión cumplida. Control felicita a la tripulación.", "Objetivo alcanzado. Gran vuelo, piloto."],
+    ["Mission accomplished. Control congratulates the crew.", "Objective reached. Great flight, pilot."],
+  ),
+  failure: tr(
+    ["Perdimos el vehículo. Revisemos la telemetría y lo intentamos otra vez.", "Fallo de misión. Tranquilo, piloto: analizamos y volvemos a intentarlo."],
+    ["We lost the vehicle. Let's review the telemetry and go again.", "Mission failure. Easy, pilot: we'll analyze it and try again."],
+  ),
+  lowFuel: tr(
+    ["Atención: combustible bajo en la última etapa.", "Combustible bajo. Gestiona cada segundo de motor."],
+    ["Caution: low fuel in the final stage.", "Low fuel. Make every second of burn count."],
+  ),
 };
 
 function pick(lines) {
@@ -43,10 +77,8 @@ export default class MissionControl {
 
   pickVoice() {
     const voices = window.speechSynthesis?.getVoices?.() || [];
-    this.voice =
-      voices.find((voice) => /^es[-_]ES/i.test(voice.lang)) ||
-      voices.find((voice) => /^es/i.test(voice.lang)) ||
-      null;
+    const [regional, base] = LANG === "en" ? [/^en[-_]US/i, /^en/i] : [/^es[-_]ES/i, /^es/i];
+    this.voice = voices.find((voice) => regional.test(voice.lang)) || voices.find((voice) => base.test(voice.lang)) || null;
   }
 
   // event: a key of BUILT_IN; telemetry: what the AI gets to talk about.
@@ -99,7 +131,7 @@ export default class MissionControl {
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, lang: LANG }),
         signal: controller.signal,
       });
       clearTimeout(timer);

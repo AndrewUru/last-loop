@@ -1,6 +1,7 @@
 import { ART } from "../data/art.js";
 import { getPatchTextureKey, getRocketTextureKey } from "../data/rockets.js";
 import { UI_FONT, formatSeconds } from "./theme.js";
+import { tr } from "../i18n.js";
 
 // The square picture sent along when a flight is shared: the rocket over the
 // Earth and how the flight went. Drawn on its own canvas, not on the game's.
@@ -75,23 +76,23 @@ export async function createShareCard(scene, rocket, result, host) {
     const { achieved, orbited } = result.challenge;
     const goal = rocket.challenge.goal?.type;
     const headline = !orbited
-      ? `Hasta ${Math.round(result.maxAltitude)} km`
+      ? tr(`Hasta ${Math.round(result.maxAltitude)} km`, `Up to ${Math.round(result.maxAltitude)} km`)
       : !result.success
-        ? "¡En órbita!"
+        ? tr("¡En órbita!", "In orbit!")
         : goal === "escape"
-          ? "¡Rumbo a la Luna!"
+          ? tr("¡Rumbo a la Luna!", "Bound for the Moon!")
           : goal === "raise"
-            ? "¡Órbita alta!"
-            : "¡En órbita!";
+            ? tr("¡Órbita alta!", "High orbit!")
+            : tr("¡En órbita!", "In orbit!");
     let y = writeLine(ctx, "LAST LOOP", 76, 38, MUTED);
     y = writeLine(ctx, headline, y + 46, 92, orbited ? GREEN : RED);
     y = writeLine(ctx, rocket.name, y + 34, 54, TEXT);
     if (achieved) y = writeLine(ctx, `★ ${rocket.challenge.title}`, y + 26, 40, GOLD);
     y += 44;
     const stats = [
-      ["Tiempo", formatSeconds(result.time)],
-      ["Altura máxima", `${Math.round(result.maxAltitude)} km`],
-      ["Combustible", `${result.fuelPercent}%`],
+      [tr("Tiempo", "Time"), formatSeconds(result.time)],
+      [tr("Altura máxima", "Max altitude"), `${Math.round(result.maxAltitude)} km`],
+      [tr("Combustible", "Fuel"), `${result.fuelPercent}%`],
     ];
     stats.forEach(([label, value]) => {
       writeLine(ctx, label, y + 4, 32, MUTED, { bold: false });
@@ -106,7 +107,7 @@ export async function createShareCard(scene, rocket, result, host) {
     if (achieved) ctx.drawImage(source(getPatchTextureKey(rocket)), SIZE - 276, 690, 200, 200);
     ctx.fillStyle = "rgba(5, 11, 20, 0.72)";
     ctx.fillRect(0, SIZE - 132, SIZE, 132);
-    writeLine(ctx, "¿Puedes superarme?", SIZE - 108, 36, GOLD, { width: SIZE - LEFT * 2 });
+    writeLine(ctx, tr("¿Puedes superarme?", "Can you beat me?"), SIZE - 108, 36, GOLD, { width: SIZE - LEFT * 2 });
     writeLine(ctx, host, SIZE - 60, 30, TEXT, { bold: false, width: SIZE - LEFT * 2 });
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));

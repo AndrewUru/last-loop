@@ -2,6 +2,7 @@
 // Every call resolves, never throws: { enabled, text }. When the AI is off
 // (no server key, static-only hosting, offline) callers use their own
 // built-in text.
+import { LANG } from "../i18n.js";
 
 const TIMEOUT_MS = 25000;
 let statusPromise = null;
@@ -13,7 +14,8 @@ async function request(path, body) {
     const response = await fetch(`/api/ai/${path}`, {
       method: body ? "POST" : "GET",
       headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      // Control answers in the language the player reads.
+      body: body ? JSON.stringify({ ...body, lang: LANG }) : undefined,
       signal: controller.signal,
     });
     if (!response.ok || !response.headers.get("content-type")?.includes("json")) {
