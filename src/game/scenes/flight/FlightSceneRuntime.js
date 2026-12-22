@@ -22,6 +22,7 @@ import {
 } from "./FlightSceneConstants.js";
 import { fillDot, getGroundReveal, getRenderPosition, toRenderSpace } from "./FlightSceneUtils.js";
 import { tr } from "../../i18n.js";
+import { bottomAbovePanel } from "./FlightSceneComms.js";
 
 function smoothstep(value) {
   const t = Phaser.Math.Clamp(value, 0, 1);
@@ -270,7 +271,16 @@ export const flightSceneRuntimeMethods = {
     // the rocket slide under the HUD panel or the touch buttons.
     const hud = this.hud.panelBounds;
     const safeTop = Math.max(hud ? hud.y + hud.height : 32, this.missionTrackerBottom || 0) + 28;
-    const safeBottom = height - (this.touchControlsUi.visible ? 150 : 50);
+    let safeBottom = height - (this.touchControlsUi.visible ? 150 : 50);
+    // While Mission Control is talking, the rocket rises above its panel
+    // (on a phone held upright the panel sits across the middle of the view).
+    const comms = this.getCommsObstacle?.();
+    this.commsAvoid = Phaser.Math.Linear(this.commsAvoid || 0, comms ? 1 : 0, 1 - Math.exp(-delta / 260));
+    if (this.commsBounds && this.commsAvoid > 0.001) {
+      const reach = this.rocketHeight * zoom * 0.35 + 16;
+      const clear = bottomAbovePanel(safeTop, safeBottom, this.commsBounds, reach, width);
+      safeBottom = Phaser.Math.Linear(safeBottom, clear, this.commsAvoid * (1 - shot));
+    }
     const anchorShift = ((safeTop + safeBottom) / 2 - height / 2) / zoom;
     let targetX = Phaser.Math.Linear(this.rocket.x + leadX, 0, shot);
     let targetY = Phaser.Math.Linear(this.rocket.y + leadY - hudLift, 0, shot) - anchorShift;
@@ -300,6 +310,12 @@ export const flightSceneRuntimeMethods = {
 
     this.cameras.main.setZoom(camera.zoom);
     this.cameras.main.centerOn(camera.x, camera.y);
+    this.updateCommsVisibility?.(
+      delta,
+      (this.rocket.x - camera.x) * camera.zoom + width / 2,
+      (this.rocket.y - camera.y) * camera.zoom + height / 2,
+      this.rocketHeight * camera.zoom * 0.6 + 8,
+    );
   },
 
   // Apply once, after cinematic framing, in screen pixels at the final zoom.
