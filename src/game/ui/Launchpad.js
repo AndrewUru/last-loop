@@ -1,3 +1,5 @@
+import { describeRecovery } from "../systems/FlightReport.js";
+import { readLandingProgress } from "../systems/LandingModel.js";
 import { ROCKETS, describeChallenge, saveSelectedRocketId, getFlightOptions } from "../data/rockets.js";
 import MissionSystem from "../systems/MissionSystem.js";
 import FlightJournal from "../systems/FlightJournal.js";
@@ -55,7 +57,7 @@ export default class Launchpad {
             <div class="lp-rocket-stage"><span class="lp-stage-word" aria-hidden="true">ORBIT</span><div class="lp-rocket-glow"></div><img class="lp-rocket" alt=""><div class="lp-pad"></div></div>
             <div class="lp-hero-bottom"><span class="lp-availability"></span><span class="lp-hero-coordinate">${tr("TIERRA &nbsp; / &nbsp; ÓRBITA BAJA", "EARTH &nbsp; / &nbsp; LOW ORBIT")}</span></div>
           </section>
-          <aside class="lp-mission" aria-label="${tr("Plan de vuelo", "Flight plan")}"><div class="lp-mission-top"><span class="lp-eyebrow">${tr("PLAN DE VUELO", "FLIGHT PLAN")}</span><img class="lp-patch" alt="${tr("Insignia de la misión", "Mission patch")}"></div><h2 class="lp-mission-name"></h2><p class="lp-mission-description"></p><div class="lp-objectives"><div><span>01</span><p><strong>${tr("Alcanza la órbita", "Reach orbit")}</strong><small>${tr("170 km · 6 km/s de velocidad lateral", "170 km · 6 km/s sideways speed")}</small></p></div><div><span>02</span><p><strong class="lp-next-title"></strong><small class="lp-next-description"></small></p></div></div><div class="lp-record"><span>${tr("Tu mejor vuelo", "Your best flight")}<strong data-record></strong></span><span>${tr("Vuelo de referencia", "Reference flight")}<strong data-reference></strong></span></div><button class="lp-launch" data-action="launch">${tr("Despegar", "Launch")} ${icon("arrow")}</button><p class="lp-launch-note"></p></aside>
+          <aside class="lp-mission" aria-label="${tr("Plan de vuelo", "Flight plan")}"><div class="lp-mission-top"><span class="lp-eyebrow">${tr("PLAN DE VUELO", "FLIGHT PLAN")}</span><img class="lp-patch" alt="${tr("Insignia de la misión", "Mission patch")}"></div><h2 class="lp-mission-name"></h2><p class="lp-mission-description"></p><div class="lp-objectives"><div><span>01</span><p><strong>${tr("Alcanza la órbita", "Reach orbit")}</strong><small>${tr("170 km · 6 km/s de velocidad lateral", "170 km · 6 km/s sideways speed")}</small></p></div><div><span>02</span><p><strong class="lp-next-title"></strong><small class="lp-next-description"></small></p></div></div><div class="lp-record"><span>${tr("Tu mejor vuelo", "Your best flight")}<strong data-record></strong></span><span>${tr("Vuelo de referencia", "Reference flight")}<strong data-reference></strong></span></div><button class="lp-launch" data-action="launch">${tr("Despegar", "Launch")} ${icon("arrow")}</button><button class="lp-return" data-action="return" hidden></button><p class="lp-launch-note"></p></aside>
         </div>
         <section class="lp-fleet" aria-label="${tr("Seleccionar cohete", "Choose a rocket")}"><div class="lp-section-title"><h2>${tr("Tu flota<span> / 10 cohetes, 10 historias</span>", "Your fleet<span> / 10 rockets, 10 stories</span>")}</h2><span class="lp-fleet-hint">${tr("EXPLORA LA COLECCIÓN →", "EXPLORE THE COLLECTION →")}</span></div><div class="lp-rocket-list" role="group" aria-label="${tr("Cohetes", "Rockets")}">${ROCKETS.map((rocket, index) => `<button class="lp-rocket-card" data-rocket="${index}" aria-pressed="false"><span class="lp-card-number">${String(index + 1).padStart(2, "0")}</span><span class="lp-card-status">${MissionSystem.isCompleted(rocket.id) ? "★" : MissionSystem.isUnlocked(rocket.id) ? "↗" : icon("lock")}</span><img src="${asset(`rockets/${rocket.id}.png`)}" alt=""><strong>${rocket.shortName || rocket.name}</strong><small>${rocket.year} · ${MissionSystem.isCompleted(rocket.id) ? tr("Completada", "Completed") : MissionSystem.isUnlocked(rocket.id) ? tr("Disponible", "Available") : tr("Por desbloquear", "Locked")}</small></button>`).join("")}</div></section>
         <div class="lp-bottom-grid"><section class="lp-control"><div class="lp-control-heading"><span class="lp-control-icon">✳</span><div><h2>${tr("Tu copiloto tiene mucho que contarte.", "Your copilot has a lot to tell you.")}</h2><p data-ai-status aria-live="polite">${tr("Conectando con Control de Misión…", "Connecting to Mission Control…")}</p></div></div><p class="lp-coach-response" aria-live="polite">${COACH_INTRO}</p><div class="lp-coach-questions"><button data-question="orbit">${tr("¿Cómo llego a la órbita?", "How do I reach orbit?")}</button><button data-question="rocket">${tr("Háblame de este cohete", "Tell me about this rocket")}</button></div></section><button class="lp-training" data-action="landing"><span class="lp-eyebrow">${tr("OTRA FORMA DE TOCAR EL CIELO", "ANOTHER WAY TO TOUCH THE SKY")}</span><strong>${tr("Subir es solo la mitad.", "Going up is only half of it.")}</strong><p>${tr("Aprende a aterrizar un Falcon 9.", "Learn to land a Falcon 9.")}</p><span class="lp-training-link">${tr("Entrenar aterrizaje", "Landing training")} ${icon("arrow")}</span></button></div>
@@ -132,6 +134,7 @@ export default class Launchpad {
       if (question) this.askEngineer(question.dataset.question);
       const action = event.target.closest("[data-action]")?.dataset.action;
       if (action === "launch") this.launch();
+      if (action === "return") this.leave("RecoveryScene", { rocketId: ROCKETS[this.index].id });
       if (action === "landing") this.leave("LandingScene");
       if (action === "sound") this.scene.game.events.emit("toggle-mute");
       if (action === "help") this.root.querySelector("dialog").showModal();
@@ -187,8 +190,15 @@ export default class Launchpad {
     const launch = this.root.querySelector("[data-action=launch]");
     launch.disabled = !unlocked;
     launch.innerHTML = unlocked ? `${this.progress.launches ? tr("Lanzar misión", "Launch mission") : tr("Mi primer despegue", "My first launch")} ${icon("arrow")}` : `${tr("Cohete bloqueado", "Rocket locked")} ${icon("lock")}`;
+    const recovery = describeRecovery(rocket.id);
+    const comeback = this.root.querySelector(".lp-return");
+    comeback.hidden = !recovery || !MissionSystem.hasOrbited(rocket.id);
+    if (recovery) {
+      const score = readLandingProgress().best[recovery.levelId];
+      comeback.innerHTML = `<span>${tr("Pilotar la vuelta", "Fly the booster home")}<small>${recovery.title}${score ? ` · ${score}/1000` : ""}</small></span>${icon("arrow")}`;
+    }
     const touch = window.matchMedia("(pointer: coarse)").matches;
-    set(".lp-launch-note", unlocked ? (touch ? tr("En vuelo: mantén IMPULSO y sigue la marca verde.", "In flight: hold THRUST and follow the green arrow.") : tr("ENTER para empezar · Mantén ESPACIO para impulsar", "ENTER to start · Hold SPACE to thrust")) : tr(`Llega a la órbita con ${ROCKETS[this.index - 1]?.name} para desbloquearlo.`, `Reach orbit with ${ROCKETS[this.index - 1]?.name} to unlock it.`));
+    set(".lp-launch-note", unlocked ? (touch ? tr("En vuelo: mantén la palanca y sigue la marca verde.", "In flight: hold the lever and follow the green marker.") : tr("ENTER para empezar · Mantén ESPACIO para impulsar", "ENTER to start · Hold SPACE to thrust")) : tr(`Llega a la órbita con ${ROCKETS[this.index - 1]?.name} para desbloquearlo.`, `Reach orbit with ${ROCKETS[this.index - 1]?.name} to unlock it.`));
     set("[data-mobile-rocket]", rocket.shortName || rocket.name);
     set("[data-mobile-hint]", unlocked ? tr("Tu próxima misión", "Your next mission") : `${tr("Requiere", "Requires")} ${ROCKETS[this.index - 1]?.shortName || ROCKETS[this.index - 1]?.name}`);
     const mobileLaunch = this.root.querySelector("[data-mobile-button]");
@@ -220,7 +230,7 @@ export default class Launchpad {
     response.textContent = tr("Control de Misión está preparando tu respuesta…", "Mission Control is preparing your answer…");
     const reply = await AiClient.ask("engineer", { history: [{ role: "user", content: question }], rocket: { name: rocket.name, challenge: rocket.challenge } });
     if (!this.root.isConnected || requestId !== this.requestId) return;
-    const fallback = kind === "rocket" ? rocket.fact : tr("Mantén el impulso, gira poco a poco hacia la derecha y sigue la marca verde. Separa cada etapa vacía. Cuando el HUD indique soltar el motor, deja de impulsar para entrar en órbita.", "Hold thrust, ease gently to the right and follow the green arrow. Drop each empty stage. When the HUD tells you to cut the engine, let go of thrust to settle into orbit.");
+    const fallback = kind === "rocket" ? rocket.fact : tr("Mantén el impulso, gira poco a poco hacia la derecha y sigue la marca verde. Separa cada etapa vacía. Cuando el HUD indique soltar el motor, deja de impulsar para entrar en órbita.", "Hold thrust, ease gently to the right and follow the green marker. Drop each empty stage. When the HUD tells you to cut the engine, let go of thrust to settle into orbit.");
     response.textContent = `${reply.text ? "Control · OpenAI" : tr("Consejo local", "Local tip")}: ${reply.text || fallback}`;
     buttons.forEach((button) => { button.disabled = false; });
   }

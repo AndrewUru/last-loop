@@ -201,6 +201,16 @@ Los diez cohetes comparten estas reglas, ajustadas a cada uno en `dynamics` (`da
 
 Las piezas gráficas `hud-*.webp` salen de `art/incoming/hud/hud-sheet.png` con `python tools/prepare_hud.py`. Los valores están en `systems/FlightDynamics.js`, el HUD en `ui/FlightRingHud.js` y los mandos táctiles en `ui/FlightLeverControls.js`.
 
+### La vuelta del propulsor
+
+Al alcanzar la órbita con Falcon 9, Falcon Heavy o Starship, el informe (y después el hangar) permite pilotar la vuelta de la primera etapa:
+
+1. **Vuelta:** girar y encender hasta que la caída prevista quede sobre el objetivo.
+2. **Reentrada:** motores abajo y frenar antes de que el calor parta el propulsor.
+3. **Aterrizaje:** barcaza (Falcon 9), dos propulsores en espejo (Falcon Heavy) o captura con la torre (Starship).
+
+Una separación perfecta en la subida deja más combustible para la bajada. Las reglas y valores están en `systems/Recovery.js`, las dos primeras partes en `scenes/RecoveryScene.js` y la última en `scenes/LandingScene.js`.
+
 ### Ajustar el vuelo
 
 - **Física:** `systems/FlightModel.js` (`FLIGHT_WORLD`). La gravedad se desvanece a medida que el cohete gana velocidad lateral, así que "ir de lado lo bastante rápido" es literalmente lo que lo mantiene en órbita.

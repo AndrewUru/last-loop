@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
 import { FX_COLORS, confetti, shockwave, sparkles, transitionTo } from '../fx/Fx.js';
 import {
-  LANDING, LANDING_LEVELS, LANDING_MEDALS, createLandingState, getLandingLevel, getLandingTip,
+  LANDING, LANDING_LEVELS, LANDING_MEDALS, createLandingState, getLandingReach, getLandingTip,
   getStoppingHeight, isLevelUnlocked, predictTouchdownX, readLandingProgress, recordLanding, stepLanding,
 } from '../systems/LandingModel.js';
 import { trackScreen } from '../systems/Analytics.js';
-import FlightTouchControls from '../ui/FlightTouchControls.js';
+import FlightLeverControls from '../ui/FlightLeverControls.js';
+import { getBoosterFrame } from '../ui/boosterArt.js';
+import { ROCKETS_BY_ID } from '../data/rockets.js';
+import { getRecovery } from '../systems/Recovery.js';
 import { addText, formatDecimal } from '../ui/theme.js';
 import { tr } from '../i18n.js';
 
@@ -32,6 +35,13 @@ const css = color => `#${color.toString(16).padStart(6, '0')}`;
 export default class LandingScene extends Phaser.Scene {
   constructor() { super({ key: 'LandingScene' }); }
 
+  // recovery: { rocketId, staging, level } when a mission's own booster comes
+  // down from RecoveryScene; without it this is the landing training.
+  init({ recovery = null } = {}) {
+    this.flight = recovery;
+    this.recovery = recovery ? getRecovery(recovery.rocketId) : null;
+  }
+
   preload() {
     const svg = (key, file, width, height) => {
       if (!this.textures.exists(key)) this.load.svg(key, `${ASSET}${file}`, { width, height });
@@ -50,9 +60,9 @@ export default class LandingScene extends Phaser.Scene {
   create() {
     this.audio = this.registry.get('audio');
     this.progress = readLandingProgress();
-    this.level = LANDING_LEVELS[0];
+    this.level = this.flight?.level || LANDING_LEVELS[0];
     this.mode = 'menu';
-    this.touch = { left: false, right: false, thrust: false };
+    this.touch = { left: false, right: false, thrust: false, throttle: 1 };
     this.view = { x: 0, scale: 0, shake: 0 };
     this.particles = [];
     this.stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.7, r: Math.random() * 1.3 + 0.4 }));
@@ -75,6 +85,7 @@ export default class LandingScene extends Phaser.Scene {
     this.flame = this.add.graphics();
     this.boosterImage = this.add.image(0, 0, 'landing-booster').setOrigin(0.5, 1);
     this.booster = this.add.container(0, 0, [this.flame, this.legs, this.boosterImage]).setDepth(6);
+    this.createRecoveryCraft();
     [this.coast, this.padImage, this.shipImage, this.boosterImage]
       .forEach(o => o.texture.setFilter(Phaser.Textures.FilterMode.LINEAR));
 
@@ -91,13 +102,14 @@ export default class LandingScene extends Phaser.Scene {
       .setOrigin(0.5).setDepth(22).setShadow(0, 2, '#000000', 4, true, true);
     this.burnLabel = addText(this, 0, 0, tr("ENCIENDE", "BURN"), { size: 11, bold: true, color: css(BURN) })
       .setOrigin(0, 1).setDepth(8);
-    this.back = this.makeButton('HANGAR', () => this.leave(), { width: 98, height: 34, depth: 30 });
+    this.back = this.makeButton('HANGAR', () => this.leave(), { width: 98, height: 34, depth: 30, primary: false });
 
-    this.keys = this.input.keyboard.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,ESC,ENTER,R');
-    this.controls = new FlightTouchControls(this, {
+    this.keys = this.input.keyboard.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,DOWN,SHIFT,ESC,ENTER,R');
+    this.controls = new FlightLeverControls(this, {
       onSteerLeft: value => { this.touch.left = value; },
       onSteerRight: value => { this.touch.right = value; },
       onThrust: value => { this.touch.thrust = value; },
+      onThrottle: value => { this.touch.throttle = value; },
     });
     this.controls.create();
     this.overlay = this.add.container(0, 0).setDepth(60);
@@ -113,7 +125,8 @@ export default class LandingScene extends Phaser.Scene {
 
     this.resetAttempt();
     this.layout();
-    this.showMenu();
+    if (this.recovery) this.fly();
+    else this.showMenu();
   }
 
   // ---------- flow ----------
@@ -129,7 +142,7 @@ export default class LandingScene extends Phaser.Scene {
     this.booster.setVisible(true);
     this.view.scale = 0;
     const ghost = this.progress.ghosts[this.level.id];
-    this.ghost = Array.isArray(ghost) && ghost.length > 1 ? ghost : null;
+    this.ghost = !this.recovery && Array.isArray(ghost) && ghost.length > 1 ? ghost : null;
   }
 
   startLevel(level) {
@@ -147,7 +160,7 @@ export default class LandingScene extends Phaser.Scene {
 
   pause() {
     this.mode = 'paused';
-    this.touch = { left: false, right: false, thrust: false };
+    this.touch = { ...this.touch, left: false, right: false, thrust: false };
     this.controls.buttons.forEach(button => button.setActive(false));
     this.input.keyboard.resetKeys();
     this.audio?.stopEngine?.();
@@ -156,12 +169,17 @@ export default class LandingScene extends Phaser.Scene {
       { text: this.level.title, color: '#8fa8c0' },
     ], [
       { label: tr("CONTINUAR", "RESUME"), action: () => this.fly(), primary: true },
-      { label: tr("MISIONES", "MISSIONS"), action: () => this.showMenu() },
+      this.exitButton(),
     ]);
   }
 
+  exitButton() {
+    return this.recovery ? { label: 'HANGAR', action: () => this.leave() } : { label: tr("MISIONES", "MISSIONS"), action: () => this.showMenu() };
+  }
+
   leave() {
-    if (this.mode === 'menu') transitionTo(this, 'HangarScene');
+    if (this.recovery) transitionTo(this, 'HangarScene', { rocketId: this.recovery.rocketId });
+    else if (this.mode === 'menu') transitionTo(this, 'HangarScene');
     else this.showMenu();
   }
 
@@ -183,7 +201,7 @@ export default class LandingScene extends Phaser.Scene {
     this.progress = progress;
     const tip = getLandingTip(s, this.burnStartAltitude);
     const index = LANDING_LEVELS.findIndex(level => level.id === this.level.id);
-    const next = LANDING_LEVELS[index + 1];
+    const next = this.recovery ? null : LANDING_LEVELS[index + 1];
     const nextOpen = next && isLevelUnlocked(progress, next.id);
     const medal = LANDING_MEDALS.find(m => m.id === r.medal);
 
@@ -191,7 +209,8 @@ export default class LandingScene extends Phaser.Scene {
       if (this.mode !== 'done') return;
       const lines = r.success
         ? [
-          { text: tr("¡PROPULSOR RECUPERADO!", "BOOSTER RECOVERED!"), size: 22, bold: true, color: '#8ff5c4' },
+          { text: this.recovery ? tr("¡LAST LOOP COMPLETO!", "LAST LOOP COMPLETE!") : tr("¡PROPULSOR RECUPERADO!", "BOOSTER RECOVERED!"), size: 22, bold: true, color: '#8ff5c4' },
+          ...(this.recovery ? [{ text: tr("Despegar, alcanzar la órbita y volver a casa.", "Lift off, reach orbit and come home."), color: '#cfe0f0' }] : []),
           { medal },
           { text: `${r.score} / 1000${improved && previous ? tr(`   ·   récord (antes ${previous})`, `   ·   record (was ${previous})`) : improved ? tr("   ·   ¡primera marca!", "   ·   first record!") : ''}`, size: 18, bold: true },
           { bars: r.parts },
@@ -204,8 +223,9 @@ export default class LandingScene extends Phaser.Scene {
           { text: tip, color: '#ffd166' },
         ];
       const buttons = [{ label: tr("REINTENTAR", "RETRY"), action: () => { this.resetAttempt(); this.fly(); }, primary: !r.success || !nextOpen }];
+      if (this.recovery) buttons.push({ label: tr("DESDE ARRIBA", "FROM THE TOP"), action: () => transitionTo(this, 'RecoveryScene', this.flight) });
       if (r.success && nextOpen) buttons.push({ label: tr("SIGUIENTE", "NEXT"), action: () => this.startLevel(next), primary: true });
-      buttons.push({ label: tr("MISIONES", "MISSIONS"), action: () => this.showMenu() });
+      buttons.push(this.exitButton());
       this.showPanel(lines, buttons);
       if (r.success) {
         const { width: w, height: h } = this.scale;
@@ -223,11 +243,11 @@ export default class LandingScene extends Phaser.Scene {
   // ---------- overlay panels ----------
 
   makeButton(label, action, { width = 150, height = 42, primary = true, depth = 62 } = {}) {
-    const bg = this.add.rectangle(0, 0, width, height, primary ? 0x205443 : 0x1a2733)
-      .setStrokeStyle(1, primary ? GOOD : 0x5b7489).setInteractive({ useHandCursor: true }).setDepth(depth);
+    const bg = this.add.rectangle(0, 0, width, height, primary ? 0xe85b33 : 0x1b3133)
+      .setStrokeStyle(1, primary ? 0xe85b33 : 0xf3f2ed).setInteractive({ useHandCursor: true }).setDepth(depth);
     const text = addText(this, 0, 0, label, { size: 13, bold: true }).setOrigin(0.5).setDepth(depth + 1);
-    bg.on('pointerover', () => bg.setFillStyle(primary ? 0x2b6d57 : 0x24394a));
-    bg.on('pointerout', () => bg.setFillStyle(primary ? 0x205443 : 0x1a2733));
+    bg.on('pointerover', () => bg.setFillStyle(primary ? 0xf07049 : 0x2a4648));
+    bg.on('pointerout', () => bg.setFillStyle(primary ? 0xe85b33 : 0x1b3133));
     bg.on('pointerdown', () => { this.audio?.playClick?.(); action(); });
     return {
       bg, label: text,
@@ -238,13 +258,13 @@ export default class LandingScene extends Phaser.Scene {
   clearOverlay() {
     this.overlay.removeAll(true);
     this.primaryAction = null;
-    this.controls.buttons.forEach(b => { b.background.input.enabled = this.mode === 'fly'; });
+    this.controls.buttons.forEach(b => { b.zone.input.enabled = this.mode === 'fly'; });
   }
 
   // lines: { text, size, bold, color } | { medal } | { bars }; buttons: { label, action, primary }.
   showPanel(lines, buttons) {
     this.clearOverlay();
-    this.controls.buttons.forEach(b => { b.background.input.enabled = false; });
+    this.controls.buttons.forEach(b => { b.zone.input.enabled = false; });
     const { width: w, height: h } = this.scale;
     // A phone on its side has little height: tighter rows in a wider panel.
     const short = h < 480;
@@ -321,8 +341,8 @@ export default class LandingScene extends Phaser.Scene {
     const top = Math.max(12, (h - ph) / 2);
     const contentTop = top + (short ? 14 : 22);
     const bg = this.add.graphics();
-    bg.fillStyle(0x08111b, 0.94); bg.fillRoundedRect(-pw / 2, 0, pw, ph, 16);
-    bg.lineStyle(1, 0xa8c4de, 0.22); bg.strokeRoundedRect(-pw / 2, 0, pw, ph, 16);
+    bg.fillStyle(0x102324, 0.96); bg.fillRoundedRect(-pw / 2, 0, pw, ph, 16);
+    bg.lineStyle(2, 0xf3f2ed, 0.85); bg.strokeRoundedRect(-pw / 2, 0, pw, ph, 16);
     bg.setPosition(w / 2, top);
     this.overlay.add(bg);
     items.forEach(({ obj, y: iy, graphics }) => {
@@ -345,7 +365,7 @@ export default class LandingScene extends Phaser.Scene {
   syncChrome() {
     const flying = this.mode === 'fly';
     this.controls.objects.forEach(o => o.setVisible(this.controls.visible && flying));
-    this.controls.applySeparateVisibility();
+    this.controls.canDrop = null;
     const corner = this.mode !== 'menu';
     this.back.bg.setVisible(corner);
     this.back.label.setVisible(corner);
@@ -386,7 +406,7 @@ export default class LandingScene extends Phaser.Scene {
       { text: level.place.toUpperCase(), size: 11, bold: true, color: '#8fa8c0' },
       { text: level.title, size: 22, bold: true },
       { text: level.briefing, color: '#cfe0f0' },
-      { text: touch ? tr("IMPULSO para frenar · ◀ ▶ para inclinar", "THRUST to brake · ◀ ▶ to tilt") : tr("ESPACIO / W para frenar · A / D para inclinar", "SPACE / W to brake · A / D to tilt"), color: '#8ff5c4', size: 13 },
+      { text: touch ? tr("Palanca para frenar · ◀ ▶ para inclinar", "Lever to brake · ◀ ▶ to tilt") : tr("ESPACIO / W para frenar · A / D para inclinar", "SPACE / W to brake · A / D to tilt"), color: '#8ff5c4', size: 13 },
       { text: tr(
         `Toca a menos de ${LANDING.maxVerticalSpeed} m/s, centrado y casi vertical.\nEnciende al cruzar la línea naranja.${best ? `\nTu fantasma (${best}) vuela contigo.` : ''}`,
         `Touch down under ${LANDING.maxVerticalSpeed} m/s, centered and nearly upright.\nLight the engine as you cross the orange line.${best ? `\nYour ghost (${best}) flies with you.` : ''}`,
@@ -430,9 +450,11 @@ export default class LandingScene extends Phaser.Scene {
       const left = k.A.isDown || k.LEFT.isDown || this.touch.left;
       const right = k.D.isDown || k.RIGHT.isDown || this.touch.right;
       const thrust = k.SPACE.isDown || k.W.isDown || k.UP.isDown || this.touch.thrust;
+      const eased = k.SHIFT.isDown || k.DOWN.isDown;
+      const power = eased ? 0.55 : Math.min(this.touch.throttle, this.registry.get('gamepad')?.getThrottle() ?? 1);
       this.accumulator += dt;
       while (this.accumulator >= STEP && !s.result) {
-        stepLanding(s, STEP, { steer: Number(right) - Number(left), thrust }, this.level);
+        stepLanding(s, STEP, { steer: Number(right) - Number(left), thrust: thrust ? power : 0 }, this.level);
         this.accumulator -= STEP;
       }
       if (s.engineOn && this.burnStartAltitude == null && s.altitude < LANDING.startHeight - 30) this.burnStartAltitude = s.altitude;
@@ -476,10 +498,12 @@ export default class LandingScene extends Phaser.Scene {
     const usable = Math.max(120, this.groundY - top);
     const spread = Math.abs(s.x - s.padX);
     const fitHeight = usable / (s.altitude + BOOSTER_H + 20);
-    const fitWidth = (w * 0.42) / Math.max(spread + PAD_SPAN * 0.6, PAD_SPAN);
+    const twin = this.recovery?.twin || 0;
+    const fitWidth = (w * 0.42) / Math.max(spread + PAD_SPAN * 0.6 + twin / 2, PAD_SPAN);
     const maxScale = (usable * 0.42) / BOOSTER_H;
     const target = Math.min(fitHeight, fitWidth, maxScale);
-    const targetX = Phaser.Math.Linear(s.padX, s.x, 0.5);
+    // Two boosters: keep the point between both pads in the middle.
+    const targetX = twin ? twin / 2 : Phaser.Math.Linear(s.padX, s.x, 0.5);
     if (!this.view.scale) {
       this.view.scale = target;
       this.view.x = targetX;
@@ -550,6 +574,7 @@ export default class LandingScene extends Phaser.Scene {
     } else {
       const width = PAD_SPAN * sc * (760 / 640);
       this.padImage.setOrigin(0.5, 10 / 70).setDisplaySize(width, width * (70 / 760)).setPosition(pad.x, pad.y);
+      if (this.twinPad) this.twinPad.setOrigin(0.5, 10 / 70).setDisplaySize(width, width * (70 / 760)).setPosition(this.toScreen(this.recovery.twin, 0).x, pad.y);
     }
 
     const waves = this.sea.clear();
@@ -569,6 +594,7 @@ export default class LandingScene extends Phaser.Scene {
       }
     }
 
+    this.drawTower(s, dt);
     this.drawGuides(s, time);
     this.drawBooster(s, time, dt);
     this.drawParticles();
@@ -663,14 +689,14 @@ export default class LandingScene extends Phaser.Scene {
     const sc = Math.max(this.view.scale, 26 / BOOSTER_H);
     const p = this.toScreen(s.x, s.altitude);
     this.booster.setPosition(p.x, p.y).setRotation(s.angle);
-    this.boosterImage.setDisplaySize(BOOSTER_W * sc, BOOSTER_H * sc).setTint(s.result && !s.result.success ? 0x936254 : 0xffffff);
+    this.boosterImage.setDisplaySize(this.boosterWidth * sc, BOOSTER_H * sc).setTint(s.result && !s.result.success ? 0x936254 : 0xffffff);
 
     // Legs unfold over the last stretch of the descent.
-    const deployTarget = s.altitude < 160 || s.result?.success ? 1 : 0;
+    const deployTarget = !this.recovery?.tower && s.altitude < 160 || (s.result?.success && !this.recovery?.tower) ? 1 : 0;
     this.legDeploy += (deployTarget - this.legDeploy) * Math.min(1, dt * 2.5);
     const legs = this.legs.clear();
     const d = Phaser.Math.Easing.Cubic.InOut(this.legDeploy);
-    [-1, 1].forEach(side => {
+    if (!this.recovery?.tower) [-1, 1].forEach(side => {
       const px = side * 2.4 * sc;
       const py = -9 * sc;
       const fx = Phaser.Math.Linear(side * 2.4, side * LANDING.legHalfWidth, d) * sc;
@@ -695,6 +721,74 @@ export default class LandingScene extends Phaser.Scene {
       flame.fillStyle(0xffa443, 0.85); flame.fillTriangle(-half, 0, half, 0, 0, len);
       flame.fillStyle(0xfff4dc, 1); flame.fillTriangle(-half * 0.5, 0, half * 0.5, 0, 0, len * 0.5);
     }
+    this.drawTwin(s, sc);
+  }
+
+  // ---------- a mission's own booster ----------
+
+  createRecoveryCraft() {
+    this.boosterWidth = BOOSTER_W;
+    this.twin = null;
+    this.twinPad = null;
+    this.tower = this.add.graphics().setDepth(this.recovery?.tower ? 5.5 : 0);
+    this.towerArm = this.add.graphics().setDepth(8);
+    this.armsClosed = 0;
+    if (!this.recovery) return;
+    const { texture, frame, aspect } = getBoosterFrame(this, ROCKETS_BY_ID[this.recovery.rocketId], this.recovery.art);
+    this.boosterImage.setTexture(texture, frame);
+    this.boosterWidth = BOOSTER_H * aspect;
+    if (!this.recovery.twin) return;
+    this.twinPad = this.add.image(0, 0, 'landing-pad').setDepth(3);
+    const image = this.add.image(0, 0, texture, frame).setOrigin(0.5, 1).setFlipX(true);
+    this.twinLegs = this.add.graphics();
+    this.twinFlame = this.add.graphics();
+    this.twin = this.add.container(0, 0, [this.twinFlame, this.twinLegs, image]).setDepth(6);
+    this.twinImage = image;
+  }
+
+  // The second Falcon Heavy booster: everything the first one does, mirrored.
+  drawTwin(s, sc) {
+    if (!this.twin) return;
+    const p = this.toScreen(this.recovery.twin - s.x, s.altitude);
+    this.twin.setVisible(!this.exploded).setPosition(p.x, p.y).setRotation(-s.angle);
+    this.twinImage.setDisplaySize(this.boosterWidth * sc, BOOSTER_H * sc);
+    const copy = (from, to) => { to.clear(); to.commandBuffer = from.commandBuffer.slice(); };
+    copy(this.legs, this.twinLegs);
+    copy(this.flame, this.twinFlame);
+  }
+
+  // The launch tower and its two arms: open on the way in, shut on the catch.
+  drawTower(s, dt) {
+    if (!this.recovery?.tower) return;
+    const sc = this.view.scale;
+    const caught = Boolean(s.result?.success);
+    this.armsClosed += ((caught ? 1 : 0) - this.armsClosed) * Math.min(1, dt * 7);
+    const at = (x, y) => this.toScreen(x, y);
+    const g = this.tower.clear();
+    const [left, right, height] = [24, 35, 82];
+    const base = at(left, 0);
+    const top = at(right, height);
+    g.fillStyle(0x1b2a30, 0.95).fillRect(base.x, top.y, top.x - base.x, base.y - top.y);
+    g.lineStyle(Math.max(1, 0.7 * sc), 0x8fa0a6, 0.9);
+    for (let y = 0; y < height; y += 9) {
+      const a = at(left, y);
+      const b = at(right, Math.min(height, y + 9));
+      g.lineBetween(a.x, a.y, b.x, b.y);
+      g.lineBetween(b.x, a.y, a.x, b.y);
+      g.lineBetween(a.x, b.y, b.x, b.y);
+    }
+    g.lineStyle(Math.max(2, 1.2 * sc), 0xd5dcda, 1).strokeRect(base.x, top.y, top.x - base.x, base.y - top.y);
+    // One arm passes behind the booster and one in front.
+    const grip = BOOSTER_H * 0.8;
+    const open = 7 * (1 - this.armsClosed);
+    const arm = (canvas, y, color) => {
+      const from = at(left + 2, y + 1.6);
+      const to = at(-13, y - 1.6);
+      canvas.fillStyle(color, 1).fillRect(to.x, from.y, from.x - to.x, to.y - from.y);
+      canvas.lineStyle(Math.max(1, 0.4 * sc), 0xf3f2ed, 0.8).strokeRect(to.x, from.y, from.x - to.x, to.y - from.y);
+    };
+    arm(g, grip + 1.5 + open, 0x39474c);
+    arm(this.towerArm.clear(), grip - 1.5 - open, caught ? 0xe85b33 : 0x55656a);
   }
 
   // ---------- particles (dust, debris, sparks) ----------
@@ -780,10 +874,11 @@ export default class LandingScene extends Phaser.Scene {
     const py = this.compact ? 50 : margin;
     const ph = 92;
     const panel = this.hudPanel.clear();
-    panel.fillStyle(0x0b121a, 0.78); panel.fillRoundedRect(px, py, pw, ph, 12);
-    panel.lineStyle(1, 0xa8c4de, 0.22); panel.strokeRoundedRect(px, py, pw, ph, 12);
+    panel.fillStyle(0x102324, 0.9); panel.fillRoundedRect(px, py, pw, ph, 12);
+    panel.lineStyle(2, 0xf3f2ed, 0.85); panel.strokeRoundedRect(px, py, pw, ph, 12);
 
-    this.hudTitle.setText(`${LANDING_LEVELS.findIndex(level => level.id === this.level.id) + 1} · ${this.level.title.toUpperCase()}`).setPosition(px + 14, py + 10);
+    const step = this.recovery ? tr("VUELTA 3/3", "RETURN 3/3") : LANDING_LEVELS.findIndex(level => level.id === this.level.id) + 1;
+    this.hudTitle.setText(`${step} · ${this.level.title.toUpperCase()}`).setPosition(px + 14, py + 10);
     this.hudAltitude.setText(`${Math.round(s.altitude)} m`).setPosition(px + 14, py + 28);
 
     const rel = s.vx - s.padVx;
@@ -804,14 +899,14 @@ export default class LandingScene extends Phaser.Scene {
     const g = this.gauges.clear();
     if (this.compact) {
       panel.clear();
-      panel.fillStyle(0x0b121a, 0.78); panel.fillRoundedRect(px, py, pw, ph + 40, 12);
+      panel.fillStyle(0x102324, 0.9); panel.fillRoundedRect(px, py, pw, ph + 40, 12);
       this.hudAltitude.setPosition(px + pw - 14, py + 8).setOrigin(1, 0);
     } else {
       this.hudAltitude.setOrigin(0, 0);
       if (cols === 4) {
         panel.clear();
-        panel.fillStyle(0x0b121a, 0.78); panel.fillRoundedRect(px, py, pw, 72, 12);
-        panel.lineStyle(1, 0xa8c4de, 0.22); panel.strokeRoundedRect(px, py, pw, 72, 12);
+        panel.fillStyle(0x102324, 0.9); panel.fillRoundedRect(px, py, pw, 72, 12);
+        panel.lineStyle(2, 0xf3f2ed, 0.85); panel.strokeRoundedRect(px, py, pw, 72, 12);
       }
     }
     this.hudBottom = this.compact ? py + ph + 40 : cols === 4 ? py + 72 : py + ph;
@@ -860,12 +955,14 @@ export default class LandingScene extends Phaser.Scene {
         hint = tr("SUAVE…", "EASY…");
       } else if (s.altitude > stopping + BURN_MARGIN + 60) {
         const impact = predictTouchdownX(s) - s.padX;
-        hint = Math.abs(impact) > LANDING.padHalfWidth - LANDING.legHalfWidth
+        hint = Math.abs(impact) > getLandingReach(this.level)
           ? (impact > 0 ? tr("◀ INCLINA HACIA LA PLATAFORMA", "◀ TILT TOWARD THE PAD") : tr("INCLINA HACIA LA PLATAFORMA ▶", "TILT TOWARD THE PAD ▶"))
           : tr("EN RUTA · ESPERA A LA LÍNEA NARANJA", "ON COURSE · WAIT FOR THE ORANGE LINE");
-        hintColor = Math.abs(impact) > LANDING.padHalfWidth - LANDING.legHalfWidth ? css(WARN) : '#8ff5c4';
+        hintColor = Math.abs(impact) > getLandingReach(this.level) ? css(WARN) : '#8ff5c4';
       }
     }
     this.hint.setText(hint).setColor(hintColor);
+    // On touch the lever takes the space under the ground: say it up here.
+    if (this.controls.visible) this.hint.setY(this.hudBottom + 30);
   }
 }

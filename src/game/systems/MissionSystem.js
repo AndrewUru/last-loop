@@ -41,6 +41,10 @@ export default class MissionSystem {
     return readProgress().completed.includes(rocketId);
   }
 
+  static hasOrbited(rocketId) {
+    return hasOrbited(readProgress(), rocketId);
+  }
+
   // { time, fuelPercent } over every orbit reached with the rocket, or null.
   static getBest(rocketId) {
     return readProgress().best?.[rocketId] || null;

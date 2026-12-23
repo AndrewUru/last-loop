@@ -76,6 +76,7 @@ export default class FlightRingHud {
     this.scene = scene;
     this.objects = [];
     this.shown = 0;
+    this.loadLabel = tr("CARGA", "AIR LOAD");
   }
 
   create() {
@@ -293,7 +294,7 @@ export default class FlightRingHud {
     const values = [
       [`${Math.round(state.altitude)} km`, tr("ALTURA", "ALTITUDE")],
       inAir
-        ? [`${Math.round(state.airLoad * 100)}%`, tr("CARGA", "AIR LOAD")]
+        ? [`${Math.round(state.airLoad * 100)}%`, this.loadLabel]
         : [`${formatDecimal(Math.abs(state.horizontalVelocity))} km/s`, tr("VELOCIDAD", "SPEED")],
     ];
     this.readouts.forEach((readout, index) => {

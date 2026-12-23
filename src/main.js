@@ -3,6 +3,7 @@ import BootScene from "./game/scenes/BootScene.js";
 import HangarScene from "./game/scenes/HangarScene.js";
 import FlightScene from "./game/scenes/FlightScene.js";
 import LandingScene from "./game/scenes/LandingScene.js";
+import RecoveryScene from "./game/scenes/RecoveryScene.js";
 import config from "./game/config.js";
 import { installFx } from "./game/fx/Fx.js";
 import { startAnalytics } from "./game/systems/Analytics.js";
@@ -11,7 +12,7 @@ import { tr } from "./game/i18n.js";
 
 startAnalytics();
 
-config.scene = [BootScene, HangarScene, FlightScene, LandingScene];
+config.scene = [BootScene, HangarScene, FlightScene, RecoveryScene, LandingScene];
 
 const game = new Phaser.Game(config);
 installFx(game);

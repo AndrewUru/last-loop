@@ -164,3 +164,9 @@
 }
 @media (max-width: 360px) { .lp-content { padding-left: 12px; padding-right: 12px; } .lp-intro h1 { font-size: 31px; } .lp-career { width: 74px; padding-left: 12px; } .lp-hero-copy { padding-left: 18px; } .lp-specs { gap: 10px; } .lp-objectives { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .launchpad *, .launchpad *::before, .launchpad *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.lp-return { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin-top: 8px; padding: 8px 18px; border: 1px solid #102324; border-radius: 6px; background: transparent; color: #102324; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.lp-return[hidden] { display: none; }
+.lp-return small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; opacity: .7; }
+.lp-return svg { width: 18px; flex: none; }
+.lp-return:hover { background: #102324; color: #f3f2ed; }

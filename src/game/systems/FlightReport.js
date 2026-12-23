@@ -1,6 +1,19 @@
 import { describeChallengeResult } from "./FlightChallenge.js";
+import { getRecovery } from "./Recovery.js";
 import { formatSeconds } from "../ui/theme.js";
 import { tr } from "../i18n.js";
+
+// The way home, for the rockets that have one.
+export function describeRecovery(rocketId) {
+  const recovery = getRecovery(rocketId);
+  if (!recovery) return null;
+  const text = {
+    "falcon-9": tr("Dale la vuelta, sobrevive a la reentrada y pósalo en la barcaza.", "Turn it around, survive re-entry and set it down on the droneship."),
+    "falcon-heavy": tr("Trae los dos propulsores laterales y aterrízalos a la vez.", "Bring both side boosters back and land them together."),
+    starship: tr("Trae el Super Heavy hasta los brazos de la torre.", "Bring the Super Heavy back to the arms of the tower."),
+  }[rocketId];
+  return { title: recovery.title, text, levelId: recovery.level.id };
+}
 
 export function buildFlightReport(rocket, result, { journal, log = {}, invitation } = {}) {
   const { achieved, orbited, unlocked, missedAll = [], missed } = result.challenge;
@@ -21,7 +34,7 @@ export function buildFlightReport(rocket, result, { journal, log = {}, invitatio
     title, badge, record, tone: achieved ? "success" : orbited ? "orbit" : "retry",
     missed: missedAll.length ? missedAll : missed ? [missed] : [],
     invitation: describeChallengeResult(invitation, rocket.id, result),
-    timeline, unlocked,
+    timeline, unlocked, recovery: orbited ? describeRecovery(rocket.id) : null,
     primary: primaryIsNext ? `${tr("Volar", "Fly")} ${unlocked.shortName || unlocked.name}` : achieved ? tr("Mejorar mi marca", "Beat my time") : tr("Volver a intentarlo", "Try again"),
     secondary: primaryIsNext ? achieved ? tr("Repetir vuelo", "Fly again") : tr("Reintentar por la estrella", "Retry for the star") : tr("Volver al hangar", "Back to hangar"),
     primaryIsNext,

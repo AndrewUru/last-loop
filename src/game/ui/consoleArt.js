@@ -10,8 +10,6 @@ const SLICED = {
 
 const FILES = [
   ...Object.keys(SLICED),
-  // The touch buttons of the landing training.
-  ...["blue", "amber", "red"].flatMap((color) => ["idle", "pressed", "disabled"].map((state) => `btn-round-${color}-${state}`)),
   "hud-gauge",
   "hud-grille",
   "hud-btn-idle",

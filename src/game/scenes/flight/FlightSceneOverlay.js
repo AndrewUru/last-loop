@@ -30,6 +30,10 @@ export const flightSceneOverlayMethods = {
     this.prepareShare(result);
   },
 
+  startRecovery() {
+    transitionTo(this, "RecoveryScene", { rocketId: this.rocketDef.id, staging: this.simulator.state.stagings[0] });
+  },
+
   // Prepare the picture for every device, ahead of the user's tap.
   prepareShare(result) {
     this.shareUrl = buildChallengeUrl(getShareUrl(), this.rocketDef.id, result);
