@@ -5,6 +5,7 @@ import FlightPredictor from '../src/game/systems/FlightPredictor.js';
 import FlightSimulator from '../src/game/systems/FlightSimulator.js';
 import FlightModel from '../src/game/systems/FlightModel.js';
 import { buildStages } from '../src/game/systems/Staging.js';
+import { DYNAMICS, planBeacons, scorePrecision } from '../src/game/systems/FlightDynamics.js';
 
 const STEP = 1000 / 30;
 
@@ -42,7 +43,9 @@ test('a slow, imprecise pilot still reaches the high orbits', () => {
       // Reacts 0.6 s late, steers fully or not at all and burns even when turned away.
       seen.push({ error: s.guidanceError, coast: s.cutEngineCue, separate: s.separationCue });
       const { error, coast, separate } = seen[Math.max(0, seen.length - 19)];
-      s = sim.update(STEP, { engineOn: !coast, throttle: coast ? 0 : 1, steer: Math.abs(error) < 0.25 ? 0 : Math.sign(error), separate });
+      // Rockets with air load need the throttle eased around Max-Q.
+      const throttle = s.airLoad > 0.85 ? 0.55 : 1;
+      s = sim.update(STEP, { engineOn: !coast, throttle: coast ? 0 : throttle, steer: s.rcsActive || Math.abs(error) < 0.25 ? 0 : Math.sign(error), separate });
     }
     assert.equal(s.result, 'success', `${rocket.id}: ${s.reason}`);
   }
@@ -101,7 +104,7 @@ test('an empty stage cues separation and does not count as running out of fuel',
   const sim = new FlightSimulator(rocket.stats, getFlightOptions(rocket));
   let s = sim.state;
   for (let i = 0; i < 30 * 60 && !s.separationCue; i += 1) {
-    s = sim.update(STEP, { engineOn: true, throttle: 1, steer: Math.max(-1, Math.min(1, s.guidanceError * 4)) });
+    s = sim.update(STEP, { engineOn: true, throttle: s.airLoad > 0.85 ? 0.55 : 1, steer: Math.max(-1, Math.min(1, s.guidanceError * 4)) });
   }
   assert.equal(s.separationCue, true);
   assert.ok(s.totalFuel > 1);
@@ -242,4 +245,76 @@ test('steering, reversal and release produce the same flight across frame rates'
       assert.ok(Math.abs(state[field] - states[0][field]) < 1e-8, field);
     }
   }
+});
+
+// --- Flight with decisions (systems/FlightDynamics.js) ---
+
+function flyDecisions({ easeAt = 0.85, separateAt = 0, fairingAt = 0, slide = () => 0 } = {}) {
+  const rocket = ROCKETS.find(r => r.id === 'falcon-9');
+  const sim = new FlightSimulator(rocket.stats, getFlightOptions(rocket));
+  let s = sim.state;
+  for (let i = 0; i < 60 * 200 && !s.result; i += 1) {
+    const coast = s.cutEngineCue;
+    const due = s.timingCue && s.timingCue.seconds <= (s.timingCue.type === 'stage' ? separateAt : fairingAt);
+    s = sim.update(1000 / 60, {
+      engineOn: !coast, throttle: coast ? 0 : s.airLoad > easeAt ? 0.55 : 1,
+      steer: s.rcsActive ? slide(s) : Math.max(-1, Math.min(1, s.guidanceError * 4)), separate: due,
+    });
+  }
+  return s;
+}
+
+test('ignoring Max-Q breaks the rocket up; easing off in time keeps the hull whole', () => {
+  assert.equal(flyDecisions({ easeAt: Infinity }).failure, 'breakup');
+  const careful = flyDecisions();
+  assert.equal(careful.result, 'success', careful.reason);
+  assert.equal(careful.hull, 1);
+  const late = flyDecisions({ easeAt: 1.03 });
+  assert.equal(late.result, 'success', late.reason);
+  assert.ok(late.hull > 0.2 && late.hull < 1);
+});
+
+test('separations are rated by how close they are to the ideal moment', () => {
+  assert.deepEqual(flyDecisions().timings, { staging: 'perfect', fairing: 'perfect' });
+  assert.deepEqual(flyDecisions({ separateAt: 1.5, fairingAt: 1.5 }).timings, { staging: 'good', fairing: 'good' });
+  const late = flyDecisions({ separateAt: -2.5, fairingAt: -3 });
+  assert.deepEqual(late.timings, { staging: 'late', fairing: 'late' });
+  assert.equal(late.result, 'success', late.reason);
+});
+
+test('however much the pilot eases off, the flight still stages and drops its fairing', () => {
+  for (const easeAt of [0, 0.6, 0.75, 0.9, 1]) {
+    const s = flyDecisions({ easeAt });
+    assert.equal(s.result, 'success', `${easeAt}: ${s.reason}`);
+    assert.ok(s.timings.staging && s.timings.fairing, String(easeAt));
+  }
+});
+
+test('sliding with the thrusters while coasting never costs the mission', () => {
+  for (const slide of [() => 1, () => -1, s => Math.sign(Math.sin(s.time))]) {
+    const s = flyDecisions({ slide });
+    assert.equal(s.result, 'success', s.reason);
+  }
+});
+
+test('beacons sit on both sides of the coast, within reach of the thrusters', () => {
+  const rocket = ROCKETS.find(r => r.id === 'falcon-9');
+  const sim = new FlightSimulator(rocket.stats, getFlightOptions(rocket));
+  let s = sim.state;
+  const phases = {};
+  for (let i = 0; i < 60 * 200 && !s.result; i += 1) {
+    if (s.rcsActive && !phases[s.missionPhase]) phases[s.missionPhase] = planBeacons(sim.model, s);
+    const coast = s.cutEngineCue;
+    s = sim.update(1000 / 60, { engineOn: !coast, throttle: coast ? 0 : s.airLoad > 0.85 ? 0.55 : 1, steer: s.rcsActive ? 0 : Math.max(-1, Math.min(1, s.guidanceError * 4)), separate: s.separationCue });
+  }
+  assert.ok(phases[0].length >= 2, 'climb to orbit');
+  assert.ok(phases[1].length >= 3, 'climb to high orbit');
+  assert.ok(DYNAMICS.rcsSpeed * DYNAMICS.beaconSpacing > DYNAMICS.beaconOffset * 2);
+});
+
+test('flight precision adds four skills and hands out medals', () => {
+  assert.equal(scorePrecision({ staging: 'perfect', fairing: 'perfect', hull: 1, beacons: 5, beaconsHit: 5 }).total, 100);
+  const poor = scorePrecision({ staging: 'late', fairing: null, hull: 0.4, beacons: 5, beaconsHit: 0 });
+  assert.equal(poor.total, 15);
+  assert.equal(poor.medal, null);
 });

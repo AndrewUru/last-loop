@@ -414,6 +414,12 @@ export const flightSceneMissionMethods = {
   // more rows on narrow screens. The camera keeps the rocket below it.
   layoutMissionTracker() {
     const hud = this.hud.panelBounds;
+    if (this.rocketDef.dynamics) {
+      // The flight-ring HUD tells the mission in its own bar.
+      [this.missionPatch, ...this.missionChips.map((chip) => chip.text)].forEach((node) => node.setVisible(false));
+      this.missionTrackerBottom = hud.y + hud.height;
+      return;
+    }
     const { width } = this.scale;
     const gap = 6;
     const maxWidth = Math.min(width - 20, Math.max(hud.width, 600));

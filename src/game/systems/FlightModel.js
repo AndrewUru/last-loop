@@ -1,5 +1,6 @@
 import { FLIGHT_PHASES, getPhaseLabel } from "./FlightPhaseController.js";
 import { buildStages } from "./Staging.js";
+import { DYNAMICS, getAirLoad, rateTiming } from "./FlightDynamics.js";
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -91,6 +92,7 @@ export default class FlightModel {
   //   { type: "orbit" } | { type: "raise", altitude } | { type: "escape", speed }
   constructor(stats, options = {}) {
     this.stats = stats;
+    this.dynamics = Boolean(options.dynamics);
     this.wind = options.wind || 0;
     this.windPhase = options.windPhase || 0;
     const { stages, payloadDry, fuelMassFactor } = buildStages(stats, options.stages);
@@ -163,6 +165,20 @@ export default class FlightModel {
       currentG: 1,
       peakAltitude: 0,
       reentryHeat: 0,
+      dynamics: this.dynamics,
+      // Air load as a share of what the hull takes, and the hull left (0..1).
+      airLoad: 0,
+      hull: 1,
+      // Seconds the burning stage has been dry.
+      dryTime: 0,
+      timings: { staging: null, fairing: null },
+      fairingOn: this.dynamics,
+      fairingDue: null,
+      // Seconds to the next timed separation: { type, seconds } or null.
+      timingCue: null,
+      rcsActive: false,
+      rcsVelocity: 0,
+      rcsOffset: 0,
     };
 
     this.syncDerivedState(state);
@@ -171,7 +187,7 @@ export default class FlightModel {
 
   // Payload plus every stage still attached, with the fuel left in each.
   getCurrentMass(state) {
-    let mass = this.payloadDry;
+    let mass = this.payloadDry * (this.dynamics && !state.fairingOn ? 1 - DYNAMICS.fairingMass : 1);
     for (let index = state.stage; index < this.stages.length; index += 1) {
       const fuel = index === state.stage ? state.fuelRemaining : state.stageFuel[index];
       mass += this.stages[index].dry + fuel * this.fuelMassFactor;
@@ -199,6 +215,12 @@ export default class FlightModel {
       return -1;
     }
     const dropped = state.stage;
+    if (this.dynamics) {
+      const quality = rateTiming(state.dryTime > 0 ? state.dryTime : -this.getTimeToDry(state));
+      state.timings.staging = quality;
+      if (quality === "perfect") this.applyKick(state, DYNAMICS.perfectKick);
+      state.dryTime = 0;
+    }
     state.stageFuel[dropped] = 0;
     state.stage += 1;
     state.fuelRemaining = state.stageFuel[state.stage];
@@ -207,6 +229,64 @@ export default class FlightModel {
     state.lastSeparation = { stage: dropped, time: state.time };
     this.syncStageState(state);
     return dropped;
+  }
+
+  // Seconds of burn left in the stage at the current throttle.
+  getTimeToDry(state) {
+    return state.fuelRemaining / Math.max(this.stages[state.stage].burnRate * (state.throttle || 1), 0.001);
+  }
+
+  applyKick(state, speed) {
+    state.horizontalVelocity += Math.cos(state.localOrientation) * speed;
+    state.verticalVelocity -= Math.sin(state.localOrientation) * speed;
+  }
+
+  // The fairing goes once there is no air left to protect the payload from.
+  canDropFairing(state) {
+    return this.dynamics && state.launched && state.fairingOn && !this.canSeparate(state) && state.altitude >= DYNAMICS.fairingMinAltitude;
+  }
+
+  getFairingOffset(state) {
+    return state.time - state.fairingDue;
+  }
+
+  dropFairing(state) {
+    if (!this.canDropFairing(state) || state.fairingDue === null) return false;
+    state.timings.fairing = rateTiming(this.getFairingOffset(state));
+    state.fairingOn = false;
+    return true;
+  }
+
+  updateDynamics(state, dt) {
+    state.airLoad = getAirLoad(state);
+    state.hull = Math.max(0, state.hull - Math.max(0, state.airLoad - 1) * DYNAMICS.hullDamage * dt);
+    state.dryTime = this.canSeparate(state) && state.fuelRemaining <= 0.01 ? state.dryTime + dt : 0;
+    if (this.canSeparate(state)) {
+      const seconds = state.dryTime > 0 ? -state.dryTime : this.getTimeToDry(state);
+      state.timingCue = state.throttle > 0 || state.dryTime > 0 ? { type: "stage", seconds } : null;
+    } else if (this.canDropFairing(state)) {
+      state.fairingDue ??= state.time + DYNAMICS.fairingDelay;
+      state.timingCue = { type: "fairing", seconds: -this.getFairingOffset(state) };
+    } else {
+      state.timingCue = null;
+    }
+  }
+
+  // Coasting in space: the steering slides the rocket across its path and the
+  // nose looks after itself. Letting go stops the slide.
+  updateThrusters(state, dt) {
+    state.rcsActive = state.throttle === 0 && Boolean(state.cutEngineCue) && state.atmosphereDensity < 0.02;
+    if (!state.rcsActive) state.rcsOffset = 0;
+    let wanted = state.rcsActive ? -state.steerInput * DYNAMICS.rcsSpeed : 0;
+    // Never back down into the air, where the thrusters stop working.
+    if (wanted < 0 && state.altitude < DYNAMICS.fairingMinAltitude + 3) wanted = 0;
+    if (state.rcsOffset * wanted > 0) wanted *= Math.max(0, 1 - Math.abs(state.rcsOffset) / DYNAMICS.slideLimit) ** 0.5;
+    state.rcsVelocity += (wanted - state.rcsVelocity) * Math.min(1, dt * DYNAMICS.rcsResponse);
+    state.rcsOffset += state.rcsVelocity * dt;
+    if (!state.rcsActive) return;
+    const prograde = -Math.atan2(state.verticalVelocity, Math.max(state.horizontalVelocity, 0.1));
+    state.localOrientation += angleDifference(prograde, state.localOrientation) * Math.min(1, dt * 1.6);
+    state.angularVelocity = 0;
   }
 
   syncStageState(state) {
@@ -415,8 +495,8 @@ export default class FlightModel {
     }
 
     state.time += dt;
-    if (controls.separate) {
-      this.separateStage(state);
+    if (controls.separate && this.separateStage(state) < 0) {
+      this.dropFairing(state);
     }
     state.engineOn = Boolean(controls.engineOn) && state.fuelRemaining > 0.01;
     state.throttle = state.engineOn ? clamp(controls.throttle ?? 1, 0, 1) : 0;
@@ -440,7 +520,8 @@ export default class FlightModel {
       return this.syncDerivedState(state);
     }
 
-    this.updateOrientation(state, dt);
+    if (this.dynamics) this.updateThrusters(state, dt);
+    if (!state.rcsActive) this.updateOrientation(state, dt);
     this.applyWind(state, dt);
 
     const throttle = state.throttle;
@@ -461,7 +542,7 @@ export default class FlightModel {
     state.verticalVelocity += (thrust.y - gravity - drag.y) * dt;
     this.applyRaiseThrusters(state, dt);
     state.downrange += state.horizontalVelocity * dt;
-    state.altitude = Math.max(0, state.altitude + state.verticalVelocity * dt);
+    state.altitude = Math.max(0, state.altitude + (state.verticalVelocity + state.rcsVelocity) * dt);
     state.atmosphereDensity = clamp(1 - state.altitude / FLIGHT_WORLD.atmosphereHeight, 0, 1);
     state.currentG = clamp(
       Math.hypot(thrust.x - drag.x, thrust.y - drag.y) / FLIGHT_WORLD.gravity,
@@ -470,8 +551,9 @@ export default class FlightModel {
     );
     state.peakAltitude = Math.max(state.peakAltitude, state.altitude);
     this.updateReentryHeat(state, dt);
-
-    return this.syncDerivedState(state);
+    this.syncDerivedState(state);
+    if (this.dynamics) this.updateDynamics(state, dt);
+    return state;
   }
 
   // Near the high orbit, with the engine off and orbital speed, small thrusters

@@ -318,6 +318,7 @@ export const flightSceneCommsMethods = {
     ));
     else if (t.separaciones.length) parts.push(tr("Separaciones limpias y a tiempo.", "Clean, on-time separations."));
     if (t.reto?.falta) parts.push(`${tr("Para conseguir la insignia", "To earn the patch")}: ${t.reto.falta}`);
+    else if (this.simulator?.state.failure === "breakup") parts.push(tr("Consejo: cuando la carga pase del 80%, baja la potencia y espera a que ceda.", "Tip: when the load passes 80%, lower the power and wait for it to drop."));
     else if (t.resultado !== "éxito") parts.push(tr("Consejo: sigue la flecha verde y separa en cuanto el HUD lo pida.", "Tip: follow the green arrow and drop stages as soon as the HUD says so."));
     return parts.join(" ");
   },

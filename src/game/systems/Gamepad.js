@@ -60,9 +60,10 @@ function sendKey(type, name) {
 // game: the Phaser game, to know whether a flight is under way and to
 // announce the pad. Returns whether the pad was the last thing used.
 export function installGamepad(game, { onConnect } = {}) {
-  if (typeof window === "undefined" || !navigator.getGamepads) return { isActive: () => false };
+  if (typeof window === "undefined" || !navigator.getGamepads) return { isActive: () => false, getThrottle: () => 1 };
   let held = new Set();
   let active = false;
+  let throttle = 1;
   const isFlying = () => {
     const flight = game.scene.isActive("FlightScene") ? game.scene.getScene("FlightScene") : null;
     return Boolean(flight && !flight.finished && !flight.paused);
@@ -71,6 +72,8 @@ export function installGamepad(game, { onConnect } = {}) {
   const poll = () => {
     const pad = [...navigator.getGamepads()].find((candidate) => candidate?.connected);
     const now = pad ? readPadKeys(pad, { flying: isFlying() }) : new Set();
+    // A half-pulled trigger is a half-open throttle; the A button is full power.
+    throttle = pad && !pad.buttons[0]?.pressed && pad.buttons[7]?.value > TRIGGER_THRESHOLD ? pad.buttons[7].value : 1;
     for (const name of now) {
       if (!held.has(name)) {
         sendKey("keydown", name);
@@ -93,5 +96,5 @@ export function installGamepad(game, { onConnect } = {}) {
     if (event.isTrusted) active = false;
   }, true);
   requestAnimationFrame(poll);
-  return { isActive: () => active };
+  return { isActive: () => active, getThrottle: () => (active ? throttle : 1) };
 }

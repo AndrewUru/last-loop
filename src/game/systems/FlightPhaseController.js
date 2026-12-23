@@ -8,6 +8,7 @@ export const FLIGHT_PHASES = {
   ESCAPE_BURN: "escape_burn",
   REENTRY: "reentry",
   CRASHED: "crashed",
+  BREAKUP: "breakup",
   ESCAPED: "escaped",
   NO_FUEL: "no_fuel",
 };
@@ -21,6 +22,7 @@ const PHASE_LABELS = {
   [FLIGHT_PHASES.ESCAPE_BURN]: tr("Inyección lunar", "Lunar injection"),
   [FLIGHT_PHASES.REENTRY]: tr("Reentrada", "Re-entry"),
   [FLIGHT_PHASES.CRASHED]: tr("Estrellado", "Crashed"),
+  [FLIGHT_PHASES.BREAKUP]: tr("Rotura en vuelo", "Break-up"),
   [FLIGHT_PHASES.ESCAPED]: tr("Perdido en el espacio", "Lost in space"),
   [FLIGHT_PHASES.NO_FUEL]: tr("Sin combustible", "Out of fuel"),
 };
@@ -33,6 +35,15 @@ export default class FlightPhaseController {
   update(state, dt, world) {
     if (state.result) {
       return state;
+    }
+
+    // Rockets that fly with air load (FlightDynamics.js) can come apart.
+    if (state.hull <= 0) {
+      return this.fail(
+        state,
+        FLIGHT_PHASES.BREAKUP,
+        tr("El aire partió el cohete: ibas demasiado rápido en Max-Q. Afloja la potencia cuando suba la carga y acelera otra vez al salir.", "The air tore the rocket apart: too fast through Max-Q. Ease the throttle as the load climbs and power up again once you're through."),
+      );
     }
 
     const altitude = state.altitude;
@@ -89,7 +100,10 @@ export default class FlightPhaseController {
         state.pathAngle <= world.orbitMaxPathAngle;
       // Enough orbital speed and a shallow path that coasts into the orbit
       // band: the pilot can let go of the engine and glide the rest of the way.
+      // With FlightDynamics.js the last stage has to do it, so that every flight
+      // gets its staging and its fairing.
       state.cutEngineCue =
+        (!state.dynamics || state.stage >= state.stageCount - 1) &&
         horizontalSpeed >= world.orbitTargetHorizontalSpeed &&
         state.pathAngle <= world.orbitMaxPathAngle &&
         (altitude >= world.orbitMinAltitude || verticalSpeed > 0);

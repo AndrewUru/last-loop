@@ -168,6 +168,10 @@ export const flightSceneStagingMethods = {
   showStageBanner(index, state) {
     const stages = this.rocketDef.stages || [];
     const next = stages[state.stage];
+    if (this.rocketDef.dynamics) {
+      this.showTimingBanner(tr("Separación", "Staging"), state.timings.staging);
+      return;
+    }
     this.flashBanner(
       `${tr("Separación", "Separation")} · ${stages[index]?.name || tr("etapa", "stage")}`,
       next ? `${tr("Ahora", "Now")}: ${next.name}` : "",
@@ -178,7 +182,9 @@ export const flightSceneStagingMethods = {
   // Big centred text in screen space that fades out on its own.
   flashBanner(title, subtitle = "", color = "#ffffff") {
     const { width, height } = this.scale;
-    const y = Math.max(this.hud.panelBounds.y + this.hud.panelBounds.height + 70, height * 0.3);
+    const y = this.rocketDef.dynamics
+      ? this.hud.panelBounds.y + this.hud.panelBounds.height + 34
+      : Math.max(this.hud.panelBounds.y + this.hud.panelBounds.height + 70, height * 0.3);
     this.bannerObjects?.forEach((obj) => obj.destroy());
     const titleText = this.add
       .text(width / 2, y, title, {

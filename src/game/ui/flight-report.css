@@ -84,3 +84,11 @@
 }
 @media (max-height: 480px) and (min-width: 651px) { .flight-report { max-height: calc(100dvh - 16px); } .fr-header { padding: 4px 24px; } .fr-scroll { padding: 20px 24px; } .fr-actions { padding: 10px 24px; } }
 @media (prefers-reduced-motion: reduce) { .fr-patch { animation: none; } }
+
+.fr-precision { border-left: 3px solid #a9b0a5; padding: 2px 0 2px 16px; margin: 18px 0; }
+.fr-precision[hidden] { display: none; }
+.fr-precision[data-medal=gold] { border-color: #c99322; }
+.fr-precision[data-medal=silver] { border-color: #7f8f98; }
+.fr-precision[data-medal=bronze] { border-color: #a8683c; }
+.fr-precision strong { font-size: 28px; font-weight: 500; letter-spacing: -1px; margin-right: 10px; }
+.fr-precision ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 6px 0 0; font-size: 12px; opacity: .75; }

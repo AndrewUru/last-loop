@@ -3,6 +3,8 @@ import { getFlightOptions, getRocket, loadSelectedRocketId } from "../data/rocke
 import { trackScreen } from "../systems/Analytics.js";
 import FlightHud from "../ui/FlightHud.js";
 import FlightTouchControls from "../ui/FlightTouchControls.js";
+import FlightRingHud from "../ui/FlightRingHud.js";
+import FlightLeverControls from "../ui/FlightLeverControls.js";
 import { CAMERA_PAD_FILL, CAMERA_LAUNCH_RELEASE_MS, ROCKET_CELL_SIZE } from "./flight/FlightSceneConstants.js";
 import { flightSceneCloudMethods } from "./flight/FlightSceneClouds.js";
 import { flightSceneEnvironmentMethods } from "./flight/FlightSceneEnvironment.js";
@@ -16,6 +18,7 @@ import { flightSceneStagingMethods } from "./flight/FlightSceneStaging.js";
 import { flightSceneZoomMethods } from "./flight/FlightSceneZoom.js";
 import { flightSceneCommsMethods } from "./flight/FlightSceneComms.js";
 import { flightSceneIssMethods } from "./flight/FlightSceneIss.js";
+import { flightSceneDynamicsMethods } from "./flight/FlightSceneDynamics.js";
 import { flightScenePauseMethods } from "./flight/FlightScenePause.js";
 import { RETRY_COUNTDOWN_MS, createFlightRuntimeState } from "./flight/FlightSceneState.js";
 import { tr } from "../i18n.js";
@@ -44,6 +47,7 @@ class FlightScene extends Phaser.Scene {
     this.createSpeedEffects();
     this.createHud();
     this.createMission();
+    this.createDynamics();
     this.createMissionOverlay();
     this.createComms();
     this.createLaunchCountdown();
@@ -78,12 +82,14 @@ class FlightScene extends Phaser.Scene {
 
 
   createHud() {
-    this.hud = new FlightHud(this);
+    const ring = this.rocketDef.dynamics;
+    this.hud = ring ? new FlightRingHud(this) : new FlightHud(this);
     this.hud.create();
-    this.touchControlsUi = new FlightTouchControls(this, {
+    this.touchControlsUi = new (ring ? FlightLeverControls : FlightTouchControls)(this, {
       onSteerLeft: (active) => { this.touchControls.steerLeft = active; },
       onSteerRight: (active) => { this.touchControls.steerRight = active; },
       onThrust: (active) => { this.touchControls.thrust = active; },
+      onThrottle: (level) => { this.touchControls.throttle = level; },
       onSeparate: () => { this.touchControls.separate = true; },
     });
     this.touchControlsUi.create();
@@ -279,6 +285,7 @@ Object.assign(
   flightSceneZoomMethods,
   flightSceneCommsMethods,
   flightSceneIssMethods,
+  flightSceneDynamicsMethods,
   flightScenePauseMethods,
 );
 

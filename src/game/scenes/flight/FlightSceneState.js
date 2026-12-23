@@ -10,6 +10,8 @@ function createFlightKeys(input) {
     d: "D",
     space: "SPACE",
     s: "S",
+    down: "DOWN",
+    shift: "SHIFT",
   });
 }
 
@@ -31,7 +33,8 @@ export function createFlightRuntimeState(input, stats, options, { countdownMs = 
     maxAltitude: 0,
     flightTrail: [],
     controls: { engineOn: false, throttle: 0, steer: 0, separate: false },
-    touchControls: { steerLeft: false, steerRight: false, thrust: false, separate: false },
+    touchControls: { steerLeft: false, steerRight: false, thrust: false, throttle: 1, separate: false },
+    throttleLevel: 1,
     cameraState: { initialized: false, x: 0, y: 0, zoom: 1 },
     cameraRumbleLevel: 0,
     orbitShot: 0,

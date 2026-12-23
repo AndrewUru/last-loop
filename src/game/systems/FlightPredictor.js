@@ -1,4 +1,5 @@
 import FlightSimulator from "./FlightSimulator.js";
+import { DYNAMICS } from "./FlightDynamics.js";
 
 const STEP_MS = 1000 / 30;
 const MAX_STEPS = 30 * 600;
@@ -19,16 +20,21 @@ export function getFuelPercent(state, stats) {
 function flyPerfectly(stats, options, onStep) {
   const simulator = new FlightSimulator(stats, options);
   let state = simulator.state;
+  let easing = false;
 
   for (let step = 0; step < MAX_STEPS && !state.result; step += 1) {
     // After orbit the pilot first turns to the arrow, then burns.
     const aligned = state.missionPhase === 0 || Math.abs(state.guidanceError) < 0.2;
     const coast = state.cutEngineCue || !aligned;
+    // Eases off through Max-Q before the hull suffers (see FlightDynamics.js).
+    easing = state.airLoad > (easing ? 0.8 : 0.93);
+    const throttle = coast ? 0 : easing ? DYNAMICS.easedThrottle : 1;
+    const fairingDue = state.timingCue?.type === "fairing" && state.timingCue.seconds <= 0;
     state = simulator.update(STEP_MS, {
       engineOn: !coast,
-      throttle: coast ? 0 : 1,
-      steer: Math.max(-1, Math.min(1, state.guidanceError * 4)),
-      separate: state.separationCue,
+      throttle,
+      steer: state.rcsActive ? 0 : Math.max(-1, Math.min(1, state.guidanceError * 4)),
+      separate: state.separationCue || fairingDue,
     });
 
     if (onStep(state, step) || (!state.launched && state.time > 3)) {

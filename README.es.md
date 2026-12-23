@@ -189,6 +189,17 @@ tools/                 # Script para preparar las ilustraciones
 
 Las misiones se definen en el mismo archivo combinando reglas (`targets`, `hazards`, `maxQ`, `wind`, `night`, `singleBurn`, `maxTime`, `minFuel`), así que es fácil crear nuevas.
 
+### Vuelo con decisiones (de momento, solo Falcon 9)
+
+Los cohetes con `dynamics: true` en `data/rockets.js` vuelan con reglas propias y con el HUD de anillo:
+
+- **Carga del aire:** en Max-Q hay que aflojar la potencia (`SHIFT`, bajar la palanca o el gatillo RT a medias) o el cohete se rompe.
+- **Separaciones con ritmo:** la etapa y la cofia tienen un momento perfecto, marcado por un círculo que se cierra.
+- **Balizas:** al planear en el espacio, `↑ ↓` mueven el cohete para cruzarlas.
+- **Precisión:** cuatro habilidades de 25 puntos, con medalla en el informe.
+
+Los valores están en `systems/FlightDynamics.js`, el HUD en `ui/FlightRingHud.js` y los mandos táctiles en `ui/FlightLeverControls.js`.
+
 ### Ajustar el vuelo
 
 - **Física:** `systems/FlightModel.js` (`FLIGHT_WORLD`). La gravedad se desvanece a medida que el cohete gana velocidad lateral, así que "ir de lado lo bastante rápido" es literalmente lo que lo mantiene en órbita.

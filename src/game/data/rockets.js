@@ -129,6 +129,8 @@ export const ROCKETS = [
   },
   {
     id: "falcon-9",
+    // Flies with the rules in systems/FlightDynamics.js and the flight-ring HUD.
+    dynamics: true,
     name: "Falcon 9",
     year: 2010,
     country: tr("EE. UU.", "USA"),
@@ -233,7 +235,7 @@ export function getMissionPhases(rocket) {
 
 // What the flight model needs from a rocket besides its stats.
 export function getFlightOptions(rocket) {
-  return { stages: rocket.stages, phases: getMissionPhases(rocket) };
+  return { stages: rocket.stages, phases: getMissionPhases(rocket), dynamics: Boolean(rocket.dynamics) };
 }
 
 export function getRocketTextureKey(rocket) {

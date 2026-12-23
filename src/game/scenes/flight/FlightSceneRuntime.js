@@ -7,6 +7,7 @@ import FlightJournal from "../../systems/FlightJournal.js";
 import { FLIGHT_PHASES, FLIGHT_WORLD } from "../../systems/FlightSimulator.js";
 import {
   CAMERA_FLIGHT_FILL,
+  CAMERA_RING_FILL,
   CAMERA_LEAD,
   CAMERA_RUMBLE_MAX_PIXELS,
   CAMERA_ORBIT_SHOT_TIME,
@@ -71,14 +72,17 @@ export const flightSceneRuntimeMethods = {
       return;
     }
 
+    // While coasting, up and down slide the rocket with its small thrusters.
+    const coasting = this.isCoasting();
+    const climb = this.keys.up.isDown || this.keys.w.isDown;
     const thrust = this.applyMissionControls(
-      this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.touchControls.thrust,
+      this.keys.space.isDown || (!coasting && climb) || this.touchControls.thrust,
     );
-    const left = this.keys.left.isDown || this.keys.a.isDown || this.touchControls.steerLeft;
-    const right = this.keys.right.isDown || this.keys.d.isDown || this.touchControls.steerRight;
+    const left = this.keys.left.isDown || this.keys.a.isDown || this.touchControls.steerLeft || (coasting && climb);
+    const right = this.keys.right.isDown || this.keys.d.isDown || this.touchControls.steerRight || (coasting && this.keys.down.isDown);
 
     this.controls.engineOn = thrust;
-    this.controls.throttle = thrust ? 1 : 0;
+    this.controls.throttle = thrust ? this.updateThrottleLevel() : 0;
     this.controls.steer = (right ? 1 : 0) - (left ? 1 : 0);
     this.controls.separate = Phaser.Input.Keyboard.JustDown(this.keys.s) || this.touchControls.separate;
     this.touchControls.separate = false;
@@ -97,6 +101,7 @@ export const flightSceneRuntimeMethods = {
     this.updateExhaust(state, time, delta);
     this.updateSpeedEffects(state, delta);
     this.updateMission(state, delta);
+    this.updateDynamics(state, delta);
   },
 
   updateHud(state) {
@@ -166,7 +171,7 @@ export const flightSceneRuntimeMethods = {
     });
     trackScreen(getFlightOutcomePath(this.rocketDef.id, challenge));
 
-    if (state.failure === FLIGHT_PHASES.CRASHED) {
+    if (state.failure === FLIGHT_PHASES.CRASHED || state.failure === FLIGHT_PHASES.BREAKUP) {
       this.createExplosion();
       this.audio?.playExplosion();
     }
@@ -174,6 +179,7 @@ export const flightSceneRuntimeMethods = {
     const result = {
       success, reason: state.reason, time, fuelPercent,
       maxAltitude: this.maxAltitude || state.altitude, challenge,
+      precision: success ? this.getPrecision(state) : null,
     };
     result.journal = FlightJournal.record(this.rocketDef.id, result);
     this.lastResultData = result;
@@ -233,7 +239,7 @@ export const flightSceneRuntimeMethods = {
     );
     const padZoom = (minViewport * CAMERA_PAD_FILL) / Math.max(this.rocketHeight, ROCKET_CELL_SIZE * 3);
     // Small rockets are framed like an average one so the view does not shrink with them.
-    const flightZoom = (minViewport * CAMERA_FLIGHT_FILL) / Math.max(this.rocketHeight, 40);
+    const flightZoom = (minViewport * (this.rocketDef.dynamics ? CAMERA_RING_FILL : CAMERA_FLIGHT_FILL)) / Math.max(this.rocketHeight, 40);
     const climb = smoothstep(renderAltitude / 40);
     const speedShare = Phaser.Math.Clamp(state.speed / FLIGHT_WORLD.orbitTargetHorizontalSpeed, 0, 1.3);
     // After the first orbit the chase camera pulls back so the target ring
@@ -241,9 +247,10 @@ export const flightSceneRuntimeMethods = {
     if (state.missionPhase > 0) {
       this.phaseShot = Math.min(1, (this.phaseShot || 0) + delta / 2500);
     }
-    const phasePullback = Phaser.Math.Linear(1, 0.28, smoothstep(this.phaseShot || 0));
+    const phasePullback = Phaser.Math.Linear(1, this.rocketDef.dynamics ? 0.72 : 0.28, smoothstep(this.phaseShot || 0));
+    const focus = this.updateCraftFocus(state, delta);
     const chaseZoom =
-      (Phaser.Math.Linear(padZoom, flightZoom, climb) / (1 + CAMERA_SPEED_PULLBACK * speedShare)) * phasePullback;
+      focus.zoom * (Phaser.Math.Linear(padZoom, flightZoom, climb) / (1 + CAMERA_SPEED_PULLBACK * speedShare)) * phasePullback;
     const orbitZoom =
       (minViewport * 0.44) /
       (FLIGHT_WORLD.planetRadius + (state.finalOrbitAltitude ?? FLIGHT_WORLD.targetOrbitAltitude) + 30);
@@ -282,11 +289,11 @@ export const flightSceneRuntimeMethods = {
       safeBottom = Phaser.Math.Linear(safeBottom, clear, this.commsAvoid * (1 - shot));
     }
     const anchorShift = ((safeTop + safeBottom) / 2 - height / 2) / zoom;
-    let targetX = Phaser.Math.Linear(this.rocket.x + leadX, 0, shot);
-    let targetY = Phaser.Math.Linear(this.rocket.y + leadY - hudLift, 0, shot) - anchorShift;
+    let targetX = Phaser.Math.Linear(this.rocket.x + focus.x + leadX, 0, shot);
+    let targetY = Phaser.Math.Linear(this.rocket.y + focus.y + leadY - hudLift, 0, shot) - anchorShift;
     const safeSide = Math.min(60, width * 0.1);
-    const screenX = (this.rocket.x - targetX) * zoom + width / 2;
-    const screenY = (this.rocket.y - targetY) * zoom + height / 2;
+    const screenX = (this.rocket.x + focus.x - targetX) * zoom + width / 2;
+    const screenY = (this.rocket.y + focus.y - targetY) * zoom + height / 2;
     if (screenY < safeTop) {
       targetY -= (safeTop - screenY) / zoom;
     } else if (screenY > safeBottom) {
@@ -447,7 +454,7 @@ export const flightSceneRuntimeMethods = {
     const arrow = this.guidanceArrow;
     arrow.clear();
 
-    if (this.finished || !state.launched || state.cutEngineCue || state.fuelRemaining <= 0.01) {
+    if (this.finished || this.rocketDef.dynamics || !state.launched || state.cutEngineCue || state.fuelRemaining <= 0.01) {
       return;
     }
 

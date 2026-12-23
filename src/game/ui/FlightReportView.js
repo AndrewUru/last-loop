@@ -18,7 +18,7 @@ export default class FlightReportView {
       <div class="fr-scroll">
         <section class="fr-intro"><div><p class="fr-eyebrow" data-badge></p><h1 id="fr-title" tabindex="-1"></h1><p class="fr-reason"></p><p class="fr-record" hidden></p></div><img class="fr-patch" alt="${tr("Insignia de la misión", "Mission patch")}"></section>
         <div class="fr-stats" aria-label="${tr("Telemetría final", "Final telemetry")}"><div><span>${tr("TIEMPO DE VUELO", "FLIGHT TIME")}</span><strong data-time></strong></div><div><span>${tr("ALTURA MÁXIMA", "MAX ALTITUDE")}</span><strong data-altitude></strong></div><div><span>${tr("COMBUSTIBLE FINAL", "FUEL LEFT")}</span><strong data-fuel></strong></div></div>
-        <div class="fr-grid"><section class="fr-mission"><p class="fr-eyebrow">${tr("TU MISIÓN", "YOUR MISSION")}</p><h2 data-mission></h2><p data-mission-status></p><ul class="fr-missed"></ul><div class="fr-unlock" hidden><img alt=""><div><small>${tr("NUEVO COHETE DESBLOQUEADO", "NEW ROCKET UNLOCKED")}</small><strong data-unlock></strong><span>${tr("Tu próxima aventura está lista.", "Your next adventure is ready.")}</span></div></div><p class="fr-challenge" hidden></p><details class="fr-timeline"><summary>${tr("Así fue tu vuelo", "How your flight went")} <span>+</span></summary><ol></ol></details></section><section class="fr-coach" aria-label="${tr("Análisis del vuelo", "Flight analysis")}"><div class="fr-coach-heading"><span aria-hidden="true">✳</span><div><p class="fr-eyebrow">${tr("CONTROL DE MISIÓN", "MISSION CONTROL")}</p><h2>${tr("Un intento. Un aprendizaje.", "One attempt. One lesson.")}</h2></div></div><p class="fr-debrief" aria-live="polite">${tr("Preparando el informe de tu vuelo.", "Preparing your flight report.")}</p><p class="fr-ai-status" role="status">${tr("Consejo de vuelo", "Flight tip")}</p><div class="fr-coach-footer">${tr("La próxima vez, prueba un cambio a la vez.", "Next time, try one change at a time.")}</div></section></div>
+        <div class="fr-grid"><section class="fr-mission"><p class="fr-eyebrow">${tr("TU MISIÓN", "YOUR MISSION")}</p><h2 data-mission></h2><p data-mission-status></p><div class="fr-precision" hidden><strong></strong><span></span><ul></ul></div><ul class="fr-missed"></ul><div class="fr-unlock" hidden><img alt=""><div><small>${tr("NUEVO COHETE DESBLOQUEADO", "NEW ROCKET UNLOCKED")}</small><strong data-unlock></strong><span>${tr("Tu próxima aventura está lista.", "Your next adventure is ready.")}</span></div></div><p class="fr-challenge" hidden></p><details class="fr-timeline"><summary>${tr("Así fue tu vuelo", "How your flight went")} <span>+</span></summary><ol></ol></details></section><section class="fr-coach" aria-label="${tr("Análisis del vuelo", "Flight analysis")}"><div class="fr-coach-heading"><span aria-hidden="true">✳</span><div><p class="fr-eyebrow">${tr("CONTROL DE MISIÓN", "MISSION CONTROL")}</p><h2>${tr("Un intento. Un aprendizaje.", "One attempt. One lesson.")}</h2></div></div><p class="fr-debrief" aria-live="polite">${tr("Preparando el informe de tu vuelo.", "Preparing your flight report.")}</p><p class="fr-ai-status" role="status">${tr("Consejo de vuelo", "Flight tip")}</p><div class="fr-coach-footer">${tr("La próxima vez, prueba un cambio a la vez.", "Next time, try one change at a time.")}</div></section></div>
         <div class="fr-share"><div><strong>${tr("Un vuelo que merece contarse.", "A flight worth sharing.")}</strong><p>${tr("Comparte tu resultado y reta a otro piloto.", "Share your result and challenge another pilot.")}</p></div><div class="fr-share-actions"><button data-report-action="download" disabled>${tr("Preparando tarjeta…", "Preparing card…")}</button><button data-report-action="share">${tr("Retar a un amigo ↗", "Challenge a friend ↗")}</button></div></div>
         <p class="fr-share-status" role="status"></p>
       </div>
@@ -42,6 +42,19 @@ export default class FlightReportView {
       const item = document.createElement("li");
       item.textContent = missed;
       this.root.querySelector(".fr-missed").append(item);
+    }
+    if (result.precision) {
+      const { total, medal, parts } = result.precision;
+      const box = this.root.querySelector(".fr-precision");
+      box.hidden = false;
+      box.dataset.medal = medal?.id || "none";
+      text(".fr-precision strong", `${total}/100`);
+      text(".fr-precision span", `${tr("Precisión de vuelo", "Flight precision")}${medal ? ` · ${medal.label}` : ""}`);
+      for (const part of parts) {
+        const item = document.createElement("li");
+        item.textContent = `${part.label} ${part.points}/25`;
+        box.querySelector("ul").append(item);
+      }
     }
     if (report.unlocked) {
       const unlock = this.root.querySelector(".fr-unlock");
