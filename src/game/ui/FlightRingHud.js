@@ -5,6 +5,7 @@ import { DYNAMICS } from "../systems/FlightDynamics.js";
 import { FLIGHT_WORLD } from "../systems/FlightSimulator.js";
 import { evaluateChallenge } from "../data/rockets.js";
 import { getFuelPercent } from "../systems/FlightPredictor.js";
+import { addPlate, uiKey } from "./consoleArt.js";
 import { tr } from "../i18n.js";
 
 // The hangar's look in flight: ink, paper and safety orange. One line at the
@@ -23,7 +24,9 @@ export const HUD_COLORS = {
 };
 const TONES = { info: HUD_COLORS.paper, success: HUD_COLORS.green, warning: HUD_COLORS.amber, danger: HUD_COLORS.orange };
 const DEPTH = 40;
-const ARC = Phaser.Math.DegToRad(48);
+const ARC = Phaser.Math.DegToRad(50);
+// The gauge artwork is an arc of this radius, with its left edge at x = 0.
+const GAUGE = { radius: 130, half: 13, height: 241 };
 const hex = (color) => `#${color.toString(16).padStart(6, "0")}`;
 
 export function getDynamicsInstruction(state, keys, beaconsAhead) {
@@ -72,18 +75,28 @@ export default class FlightRingHud {
     };
     const text = (size, color = "#f3f2ed", bold = true) =>
       add(this.scene.add.text(0, 0, "", { fontFamily: UI_FONT, fontSize: `${size}px`, color, fontStyle: bold ? "bold" : "normal" }), DEPTH + 2);
-    this.bar = add(this.scene.add.graphics());
+    this.barPlate = addPlate(this.scene);
+    add(this.barPlate.object);
+    this.bar = add(this.scene.add.graphics(), DEPTH + 1);
+    this.gauges = [-1, 1].map((side) => add(this.scene.add.image(0, 0, uiKey("hud-gauge"))).setFlipX(side > 0));
+    this.marker = add(this.scene.add.image(0, 0, uiKey("hud-heading")), DEPTH + 2).setDisplaySize(26, 23);
     this.ring = add(this.scene.add.graphics(), DEPTH + 1);
     this.title = text(18).setOrigin(0, 0.5);
     this.status = text(13).setOrigin(1, 0.5);
     this.readouts = [-1, 1].map((side) => ({
       side,
-      plate: add(this.scene.add.graphics()),
+      plate: this.addReadoutPlate(add),
       value: text(19).setOrigin(0.5, 1),
       label: text(10, "#b9c8c0").setOrigin(0.5, 0),
     }));
     this.keyHint = text(13, "#e6ece6", false).setOrigin(0.5, 1).setShadow(0, 1, "#000000", 3, true, true);
     this.resize(this.scene.scale.width, this.scene.scale.height);
+  }
+
+  addReadoutPlate(add) {
+    const plate = addPlate(this.scene);
+    add(plate.object);
+    return plate;
   }
 
   getObjects() {
@@ -96,6 +109,7 @@ export default class FlightRingHud {
     const barWidth = Math.min(620, width - margin * 2);
     this.panelBounds = { x: (width - barWidth) / 2, y: margin, width: barWidth, height: this.isCompact ? 46 : 50 };
     this.keyHint.setPosition(width / 2, height - 14);
+    this.readouts.forEach(({ value }) => value.setFontSize(this.isCompact ? 16 : 19));
     this.tone = null;
     this.titleText = null;
   }
@@ -104,21 +118,21 @@ export default class FlightRingHud {
     if (tone === this.tone) return;
     this.tone = tone;
     const { x, y, width, height } = this.panelBounds;
+    this.barPlate.set(x, y, width, height);
     this.bar.clear();
-    this.bar.fillStyle(HUD_COLORS.ink, 0.9).fillRoundedRect(x, y, width, height, 10);
-    this.bar.fillStyle(TONES[tone], 1).fillRect(x, y + 10, 4, height - 20);
+    this.bar.fillStyle(TONES[tone], 1).fillRoundedRect(x + 11, y + 12, 4, height - 24, 2);
     this.title.setColor(hex(TONES[tone]));
   }
 
   // The title shrinks rather than run into the counters on its right.
   setTitle(title) {
     const { x, y, width, height } = this.panelBounds;
-    const room = width - this.status.width - 48;
+    const room = width - this.status.width - 55;
     const key = `${title}|${Math.round(room / 8)}`;
     if (key === this.titleText) return;
     this.titleText = key;
     const size = this.isCompact ? 17 : 20;
-    this.title.setPosition(x + 18, y + height / 2).setText(title).setFontSize(size);
+    this.title.setPosition(x + 25, y + height / 2).setText(title).setFontSize(size);
     if (this.title.width > room) this.title.setFontSize(Math.max(12, Math.floor((size * room) / this.title.width)));
   }
 
@@ -178,8 +192,9 @@ export default class FlightRingHud {
     const visible = state.launched && !scene.finished && !state.orbitAchieved && state.altitude > 0.4;
     this.shown += ((visible ? 1 : 0) - this.shown) * (1 - Math.exp(-scene.game.loop.delta / 180));
     ring.clear();
-    const parts = this.readouts.flatMap(({ plate, value, label }) => [plate, value, label]);
-    [ring, ...parts].forEach((part) => part.setAlpha(this.shown));
+    const parts = this.readouts.flatMap(({ plate, value, label }) => [plate.object, value, label]);
+    [ring, ...this.gauges, ...parts].forEach((part) => part.setAlpha(this.shown));
+    this.marker.setVisible(false);
     if (this.shown < 0.02) return;
 
     const heading = scene.getVisualOrientation();
@@ -197,7 +212,12 @@ export default class FlightRingHud {
     // Fuel, filling from the bottom up on the left.
     const share = Phaser.Math.Clamp(state.fuelRemaining / Math.max(state.stageCapacity, 0.001), 0, 1);
     const left = [Math.PI - ARC, Math.PI + ARC];
-    this.arc(cx, cy, radius, left[0], left[1], 9, HUD_COLORS.ink, 0.75);
+    const scale = radius / GAUGE.radius;
+    this.gauges.forEach((gauge, index) => {
+      const width = gauge.width * (GAUGE.height / gauge.height) * scale;
+      const edge = radius + GAUGE.half * scale - width / 2;
+      gauge.setPosition(cx + (index ? edge : -edge), cy).setDisplaySize(width, GAUGE.height * scale);
+    });
     this.arc(cx, cy, radius, left[0], left[0] + 2 * ARC * share, 5, share < 0.15 ? HUD_COLORS.orange : HUD_COLORS.paper);
 
     // Air load on the right; past the limit mark the hull suffers. In space,
@@ -206,7 +226,6 @@ export default class FlightRingHud {
     const goal = FLIGHT_WORLD.orbitTargetHorizontalSpeed;
     const progress = Phaser.Math.Clamp(inAir ? state.airLoad / 1.25 : Math.abs(state.horizontalVelocity) / goal, 0, 1);
     const color = !inAir ? HUD_COLORS.green : state.airLoad > 1 ? HUD_COLORS.orange : state.airLoad > 0.8 ? HUD_COLORS.amber : HUD_COLORS.green;
-    this.arc(cx, cy, radius, ARC, -ARC, 9, HUD_COLORS.ink, 0.75);
     this.arc(cx, cy, radius, ARC, ARC - 2 * ARC * progress, 5, color);
     if (inAir) {
       const limit = ARC - 2 * ARC * 0.8;
@@ -215,7 +234,7 @@ export default class FlightRingHud {
     }
     // Damage never heals: what is left of the hull, outside the load.
     if (state.hull < 0.995) {
-      this.arc(cx, cy, radius + 9, ARC, ARC - 2 * ARC * state.hull, 3, HUD_COLORS.orange);
+      this.arc(cx, cy, radius + 13, ARC, ARC - 2 * ARC * state.hull, 3, HUD_COLORS.orange);
     }
 
     this.drawHeading(state, cx, cy, radius);
@@ -230,12 +249,13 @@ export default class FlightRingHud {
     if (state.cutEngineCue || state.fuelRemaining <= 0.01) return;
     const angle = state.guidanceAngle + (state.arcAngle || 0);
     const aligned = Math.abs(state.guidanceError) < Phaser.Math.DegToRad(7);
-    const point = (turn, reach) => [cx + Math.cos(angle + turn) * reach, cy + Math.sin(angle + turn) * reach];
-    const spread = 11 / radius;
-    this.ring.fillStyle(HUD_COLORS.ink, 0.85);
-    this.ring.fillTriangle(...point(0, radius + 25), ...point(spread * 1.45, radius + 3), ...point(-spread * 1.45, radius + 3));
-    this.ring.fillStyle(aligned ? HUD_COLORS.green : HUD_COLORS.amber, 1);
-    this.ring.fillTriangle(...point(0, radius + 20), ...point(spread, radius + 5), ...point(-spread, radius + 5));
+    const reach = radius + 21;
+    this.marker
+      .setVisible(true)
+      .setAlpha(this.shown)
+      .setPosition(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach)
+      .setRotation(angle + Math.PI / 2)
+      .setTint(aligned ? HUD_COLORS.green : HUD_COLORS.amber);
   }
 
   drawTimingCue(state, cx, cy, radius) {
@@ -260,11 +280,7 @@ export default class FlightRingHud {
       if (readout.value.text !== value) readout.value.setText(value);
       if (readout.label.text !== label) readout.label.setText(label);
       const x = Phaser.Math.Clamp(cx + readout.side * (radius + 14 + plateWidth / 2), plateWidth / 2 + 6, width - plateWidth / 2 - 6);
-      if (readout.width !== plateWidth) {
-        readout.width = plateWidth;
-        readout.plate.clear().fillStyle(HUD_COLORS.ink, 0.85).fillRoundedRect(-plateWidth / 2, -24, plateWidth, 44, 8);
-      }
-      readout.plate.setPosition(x, cy);
+      readout.plate.set(x - plateWidth / 2, cy - 25, plateWidth, 46);
       readout.value.setPosition(x, cy + 3);
       readout.label.setPosition(x, cy + 3);
     });

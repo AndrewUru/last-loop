@@ -47,6 +47,8 @@ export const flightSceneCommsMethods = {
       .setScrollFactor(0)
       .setDepth(PANEL_DEPTH + 1);
     this.commsObjects = [this.commsPanel, this.commsLabel, this.commsText];
+    this.commsPlate = null;
+    if (this.rocketDef.dynamics) this.createCommsPlate(PANEL_DEPTH);
     this.commsObjects.forEach((obj) => obj.setAlpha(0));
     // The message fades in and out through commsFade; commsDim lowers it
     // while the rocket is behind it, and commsAvoid makes room for it.
@@ -87,18 +89,24 @@ export const flightSceneCommsMethods = {
     const gutter = between ? Math.min(width * 0.26, 230) : 0;
     const panelWidth = between ? Math.min(440, width - gutter * 2) : Math.min(compact ? width - 20 : 440, width - 20);
     const x = between ? (width - panelWidth) / 2 : compact ? 10 : 16;
-    const textWidth = panelWidth - 28;
+    const indent = this.commsPlate ? 52 : 14;
+    const textWidth = panelWidth - indent - 14;
     this.commsText.setWordWrapWidth(textWidth).setFontSize(compact || between ? 13 : 15);
     const panelHeight = Math.max(52, this.commsText.height + 34);
     const bottom = height - (between ? 12 : touch ? 240 : 44);
     const y = bottom - panelHeight;
     this.commsPanel.clear();
-    this.commsPanel.fillStyle(0x0b121a, 0.82);
-    this.commsPanel.fillRoundedRect(x, y, panelWidth, panelHeight, 10);
-    this.commsPanel.fillStyle(0x73f7c0, 0.9);
-    this.commsPanel.fillRect(x, y + 8, 3, panelHeight - 16);
-    this.commsLabel.setPosition(x + 14, y + 8);
-    this.commsText.setPosition(x + 14, y + 24);
+    if (this.commsPlate) {
+      this.commsPlate.set(x, y, panelWidth, panelHeight);
+      this.commsGrille.setPosition(x + 28, y + panelHeight / 2);
+    } else {
+      this.commsPanel.fillStyle(0x0b121a, 0.82);
+      this.commsPanel.fillRoundedRect(x, y, panelWidth, panelHeight, 10);
+      this.commsPanel.fillStyle(0x73f7c0, 0.9);
+      this.commsPanel.fillRect(x, y + 8, 3, panelHeight - 16);
+    }
+    this.commsLabel.setPosition(x + indent, y + 8);
+    this.commsText.setPosition(x + indent, y + 24);
     this.commsBounds = { x, y, width: panelWidth, height: panelHeight };
   },
 

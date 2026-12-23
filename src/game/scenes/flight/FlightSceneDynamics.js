@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { DYNAMICS, TIMING_LABELS, planBeacons, scorePrecision } from "../../systems/FlightDynamics.js";
-import { FX_TEXTURES } from "./FlightSceneExhaust.js";
+import { addPlate, uiKey } from "../../ui/consoleArt.js";
 import { toRenderSpace } from "./FlightSceneUtils.js";
 import { tr } from "../../i18n.js";
 
@@ -8,8 +8,6 @@ import { tr } from "../../i18n.js";
 // throttle, the fairing opening, and the beacons that give the coasts
 // something to do. Does nothing for rockets without `dynamics`.
 
-const BEACON = 0x73f7c0;
-const BEACON_MISSED = 0xe85b33;
 const FAIRING_LIFE = 4.5;
 
 function distanceToSegment(point, from, to) {
@@ -26,6 +24,14 @@ export const flightSceneDynamicsMethods = {
     this.beaconPhases = new Set();
     this.fairingDropped = false;
     this.fairingHalves = [];
+  },
+
+  // The radio panel in the flight-ring HUD's style.
+  createCommsPlate(depth) {
+    this.commsPlate = addPlate(this);
+    this.commsPlate.object.setScrollFactor(0).setDepth(depth);
+    this.commsGrille = this.add.image(0, 0, uiKey("hud-grille")).setScrollFactor(0).setDepth(depth + 1).setDisplaySize(26, 26);
+    this.commsObjects.push(this.commsPlate.object, this.commsGrille);
   },
 
   // What is left of the rocket, as heights above its original base.
@@ -84,19 +90,9 @@ export const flightSceneDynamicsMethods = {
     const x = base.x + Math.cos(spot.orientation) * lift;
     const y = base.y + Math.sin(spot.orientation) * lift;
     const radius = DYNAMICS.beaconRadius;
-    const glow = this.addWorldObject(
-      this.add.image(x, y, FX_TEXTURES.glow).setTint(BEACON).setAlpha(0.4).setDisplaySize(radius * 4, radius * 4).setDepth(18),
-    );
-    const mark = this.addWorldObject(this.add.graphics().setPosition(x, y).setDepth(21.5));
-    mark.lineStyle(1.1, 0xffffff, 1);
-    mark.strokeCircle(0, 0, radius * 0.75);
-    mark.fillStyle(0xffffff, 1);
-    mark.fillPoints([{ x: 0, y: -4 }, { x: 4, y: 0 }, { x: 0, y: 4 }, { x: -4, y: 0 }], true);
-    // Tinted through the glow; the mark itself stays white on the dark sky.
-    [glow, mark].forEach((part) => { part.alpha = 0; });
-    this.tweens.add({ targets: glow, alpha: 0.45, duration: 500 });
+    const mark = this.addWorldObject(this.add.image(x, y, uiKey("hud-beacon")).setDepth(21.5).setAlpha(0).setDisplaySize(radius * 2.1, radius * 2.1));
     this.tweens.add({ targets: mark, alpha: 1, duration: 500 });
-    return { ...spot, x, y, glow, mark, state: "ahead" };
+    return { ...spot, x, y, mark, state: "ahead" };
   },
 
   updateBeacons(state, delta) {
@@ -111,11 +107,12 @@ export const flightSceneDynamicsMethods = {
       if (distanceToSegment(beacon, tail, nose) < DYNAMICS.beaconRadius) {
         beacon.state = "hit";
         this.audio?.playPlace?.();
-        this.tweens.add({ targets: [beacon.mark, beacon.glow], alpha: 0, scaleX: "*=2", scaleY: "*=2", duration: 420, ease: "Quad.easeOut" });
+        this.tweens.add({ targets: beacon.mark, alpha: 0, scale: beacon.mark.scale * 0.4, duration: 260 });
+        this.flashBurst(() => beacon, DYNAMICS.beaconRadius * 2.4);
       } else if (state.downrange > beacon.downrange + 6) {
         beacon.state = "missed";
-        beacon.glow.setTint(BEACON_MISSED);
-        this.tweens.add({ targets: [beacon.mark, beacon.glow], alpha: 0, duration: 600 });
+        beacon.mark.setTexture(uiKey("hud-beacon-missed"));
+        this.tweens.add({ targets: beacon.mark, alpha: 0, duration: 900 });
       }
     });
   },
@@ -135,23 +132,26 @@ export const flightSceneDynamicsMethods = {
       half.setCrop(side < 0 ? 0 : frame.width / 2, 0, frame.width / 2, frame.height * share);
       this.fairingHalves.push({ image: half, side, away: 0, back: 0, life: FAIRING_LIFE });
     });
-    this.rocket.add(this.drawSatellite(share));
+    this.rocket.add(this.createSatellite(share));
     this.cameras.main.shake(160, 0.002);
     this.audio?.playStageSeparation?.();
     this.showTimingBanner(tr("Cofia", "Fairing"), state.timings.fairing);
   },
 
-  drawSatellite(share) {
-    const height = this.rocketHeight * share;
-    const width = this.rocketWidth;
-    const base = -this.rocketHeight * (1 - share);
-    const g = this.add.graphics();
-    g.fillStyle(0x2a3437, 1).fillRect(-width * 0.3, base - height * 0.12, width * 0.6, height * 0.12);
-    g.fillStyle(0x2f5f9e, 1).fillRect(-width * 0.62, base - height * 0.62, width * 0.3, height * 0.42);
-    g.fillRect(width * 0.32, base - height * 0.62, width * 0.3, height * 0.42);
-    g.fillStyle(0xd9a441, 1).fillRect(-width * 0.28, base - height * 0.66, width * 0.56, height * 0.54);
-    g.fillStyle(0xf3f2ed, 1).fillTriangle(-width * 0.24, base - height * 0.84, width * 0.24, base - height * 0.84, 0, base - height * 0.64);
-    return g;
+  // Standing on the upper stage, a little smaller than the fairing that hid it.
+  createSatellite(share) {
+    const height = this.rocketHeight * share * 0.92;
+    const satellite = this.add.image(0, -this.rocketHeight * (1 - share), uiKey("hud-satellite")).setOrigin(0.5, 1);
+    return satellite.setScale(height / satellite.height);
+  },
+
+  // Rays of light around the rocket when something is done just right.
+  // locate: where the burst is, asked on every frame so it can fly along.
+  flashBurst(locate, size) {
+    const place = () => { const { x, y } = locate(); burst.setPosition(x, y); };
+    const burst = this.addWorldObject(this.add.image(0, 0, uiKey("hud-burst")).setDepth(26).setDisplaySize(size, size));
+    place();
+    this.tweens.add({ targets: burst, scale: burst.scale * 1.5, alpha: 0, duration: 650, ease: "Quad.easeOut", onUpdate: place, onComplete: () => burst.destroy() });
   },
 
   updateFairing(dt) {
@@ -181,7 +181,13 @@ export const flightSceneDynamicsMethods = {
       quality === "perfect" ? tr("+25 de precisión", "+25 precision") : "",
       colors[quality],
     );
-    if (quality === "perfect") this.audio?.playSuccess?.();
+    if (quality !== "perfect") return;
+    this.audio?.playSuccess?.();
+    const { middle, top } = this.getCraftSpan(this.simulator.state);
+    this.flashBurst(() => ({
+      x: this.rocket.x + Math.sin(this.rocket.rotation) * middle,
+      y: this.rocket.y - Math.cos(this.rocket.rotation) * middle,
+    }), top * 0.7);
   },
 
   getPrecision(state) {

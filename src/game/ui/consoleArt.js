@@ -10,6 +10,8 @@ const SLICED = {
   "panel-radio": 24,
   "bar-frame": 12,
   "bar-fill": 8,
+  "hud-plate": 16,
+  "hud-lever": 28,
   ...Object.fromEntries(
     ["primary", "secondary", "danger"].flatMap((button) =>
       ["idle", "pressed", "disabled"].map((state) => [`btn-${button}-${state}`, 28]),
@@ -35,6 +37,20 @@ const FILES = [...new Set([
   "rank-veterano",
   "rank-leyenda",
   "scanlines",
+  // The flight-ring HUD (tools/prepare_hud.py).
+  "hud-gauge",
+  "hud-grille",
+  "hud-btn-idle",
+  "hud-btn-pressed",
+  "hud-btn-ready",
+  "hud-btn-disabled",
+  "hud-knob-idle",
+  "hud-knob-active",
+  "hud-heading",
+  "hud-beacon",
+  "hud-beacon-missed",
+  "hud-satellite",
+  "hud-burst",
 ])];
 
 export const uiKey = (name) => `ui-${name}`;
@@ -71,6 +87,23 @@ export function setSlicedSize(piece, width, height) {
   const scale = piece.scaleX;
   piece.setSize(Math.max(piece.minSourceSize, width / scale), Math.max(piece.minSourceSize, height / scale));
   return piece;
+}
+
+// A plate in the flight-ring HUD's style that is moved and sized as one.
+export function addPlate(scene) {
+  const sliced = hasConsoleArt(scene, "hud-plate");
+  const object = sliced ? addSliced(scene, "hud-plate", { scale: 0.75 }) : scene.add.graphics();
+  let size = "";
+  return {
+    object,
+    set(x, y, width, height) {
+      object.setPosition(x, y);
+      if (size === `${width}x${height}`) return;
+      size = `${width}x${height}`;
+      if (sliced) setSlicedSize(object, width, height);
+      else object.clear().fillStyle(0x102324, 0.9).fillRoundedRect(0, 0, width, height, 9);
+    },
+  };
 }
 
 export function rankKey(title) {

@@ -198,7 +198,7 @@ Los cohetes con `dynamics: true` en `data/rockets.js` vuelan con reglas propias 
 - **Balizas:** al planear en el espacio, `↑ ↓` mueven el cohete para cruzarlas.
 - **Precisión:** cuatro habilidades de 25 puntos, con medalla en el informe.
 
-Los valores están en `systems/FlightDynamics.js`, el HUD en `ui/FlightRingHud.js` y los mandos táctiles en `ui/FlightLeverControls.js`.
+Las piezas gráficas `hud-*.webp` salen de `art/incoming/hud/hud-sheet.png` con `python tools/prepare_hud.py`. Los valores están en `systems/FlightDynamics.js`, el HUD en `ui/FlightRingHud.js` y los mandos táctiles en `ui/FlightLeverControls.js`.
 
 ### Ajustar el vuelo
 
