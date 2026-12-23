@@ -42,7 +42,6 @@ export const flightSceneEnvironmentMethods = {
     this.trailGraphics = this.add.graphics().setDepth(8);
     this.trajectoryGraphics = this.add.graphics().setDepth(9);
     this.pad = this.add.graphics().setDepth(11);
-    this.guidanceArrow = this.add.graphics().setDepth(24);
 
     this.groundCurve = -1;
     this.setGroundCurve(0);
@@ -171,7 +170,6 @@ export const flightSceneEnvironmentMethods = {
       this.pad,
       this.launchTower,
       ...this.getLaunchSiteObjects(),
-      this.guidanceArrow,
       ...this.getCloudObjects(),
       this.rocket,
       ...this.getExhaustObjects(),
@@ -184,7 +182,6 @@ export const flightSceneEnvironmentMethods = {
     return [
       ...this.hud.getObjects(),
       ...this.touchControlsUi.getObjects(),
-      ...this.getMissionUiObjects(),
       ...this.getCloudUiObjects(),
       ...this.getCommsUiObjects(),
       ...this.getPauseUiObjects(),
@@ -211,7 +208,6 @@ export const flightSceneEnvironmentMethods = {
     this.cameras.main.setSize(width, height);
     this.touchControlsUi.resize(width, height);
     this.hud.resize(width, height);
-    this.layoutMissionTracker();
     this.layoutComms?.();
     this.layoutPause(width, height);
   },

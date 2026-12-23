@@ -66,5 +66,7 @@ export function getRenderPosition(state) {
 }
 
 export function getThrustVisual(state) {
-  return state.engineOn && state.fuelRemaining > 0 ? state.throttle : 0;
+  if (!state.engineOn || state.fuelRemaining <= 0) return 0;
+  // A sick engine flickers.
+  return state.incident?.type === "engine" ? state.throttle * (0.15 + Math.random() * 0.6) : state.throttle;
 }

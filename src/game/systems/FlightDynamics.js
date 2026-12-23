@@ -1,7 +1,7 @@
 import { tr } from "../i18n.js";
 
-// The "flight with decisions" rules. A rocket opts in with `dynamics: true`
-// in rockets.js; every other rocket keeps flying exactly as before.
+// The "flight with decisions" rules, tuned per rocket by `dynamics` in
+// rockets.js. What can go wrong on the way is in Incidents.js.
 //   - air load: fast flight through thick air strains the hull. Ease the
 //     throttle around Max-Q or the rocket breaks up
 //   - timed separations: stages and the fairing have a perfect moment
@@ -38,14 +38,14 @@ export const DYNAMICS = {
   coastEnd: 167,
 };
 
-export function getAirLoad(state) {
+export function getAirLoad(state, limit = DYNAMICS.loadLimit) {
   if (!state.launched || state.speed < 0.05) return 0;
   const flightPath = -Math.atan2(state.verticalVelocity, state.horizontalVelocity);
   let attack = Math.abs(state.localOrientation - flightPath) % (Math.PI * 2);
   if (attack > Math.PI) attack = Math.PI * 2 - attack;
   // Nothing to worry about while the rocket has barely left the pad.
   const strain = 1 + Math.min(attack, Math.PI / 2) * DYNAMICS.loadPerRadian;
-  return (state.atmosphereDensity * state.speed * state.speed * strain) / DYNAMICS.loadLimit;
+  return (state.atmosphereDensity * state.speed * state.speed * strain) / limit;
 }
 
 // offset: seconds from the ideal moment, negative when early.
@@ -71,15 +71,22 @@ export const PRECISION_MEDALS = [
   { id: "bronze", min: 45, label: tr("BRONCE", "BRONZE") },
 ];
 
-// Four skills, 25 points each.
-export function scorePrecision({ staging, fairing, hull = 1, beaconsHit = 0, beacons = 0 }) {
+// Up to 25 points per skill, over the skills this flight really asked for,
+// so a rocket without a fairing can still reach 100.
+// stagings: one rating per separation; targets: rings or parts of the mission.
+export function scorePrecision({ stagings = [], jettison, hull = 1, beaconsHit = 0, beacons = 0, targetsHit = 0, targets = 0, incidents = [] }) {
+  const share = (done, all) => Math.round((25 * done) / all);
+  const staging = stagings.reduce((sum, quality) => sum + (TIMING_POINTS[quality] || 0), 0);
+  const fixed = incidents.filter(({ result }) => result === "fixed").length;
   const parts = [
-    { id: "staging", label: tr("Separación", "Staging"), points: TIMING_POINTS[staging] || 0 },
-    { id: "fairing", label: tr("Cofia", "Fairing"), points: TIMING_POINTS[fairing] || 0 },
+    { id: "staging", label: tr("Separación", "Staging"), points: stagings.length ? Math.round(staging / stagings.length) : 0 },
+    jettison && { id: "jettison", label: jettison.name, points: TIMING_POINTS[jettison.quality] || 0 },
     { id: "hull", label: tr("Estructura", "Hull"), points: Math.round(25 * Math.min(1, Math.max(0, hull))) },
-    { id: "beacons", label: tr("Balizas", "Beacons"), points: beacons > 0 ? Math.round((25 * beaconsHit) / beacons) : 0 },
-  ];
-  const total = parts.reduce((sum, part) => sum + part.points, 0);
+    beacons > 0 && { id: "beacons", label: tr("Balizas", "Beacons"), points: share(beaconsHit, beacons) },
+    targets > 0 && { id: "targets", label: tr("Objetivos", "Targets"), points: share(targetsHit, targets) },
+    incidents.length > 0 && { id: "incidents", label: tr("Averías", "Repairs"), points: share(fixed, incidents.length) },
+  ].filter(Boolean);
+  const total = Math.round((parts.reduce((sum, part) => sum + part.points, 0) * 100) / (parts.length * 25));
   return { total, parts, medal: PRECISION_MEDALS.find((medal) => total >= medal.min) || null };
 }
 
@@ -87,6 +94,7 @@ export function planBeacons(model, state) {
   // Fly a copy of the rocket with nobody at the controls, and hang the
   // beacons alternately above and below the line it takes.
   const ghost = structuredClone(state);
+  ghost.pendingIncidents = [];
   const goal = state.missionPhases[state.missionPhase];
   const spots = [];
   const step = 1 / 30;

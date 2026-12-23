@@ -11,11 +11,13 @@ const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
 const GAME_CONTEXT = `Last Loop es un juego 2D de cohetes en español. El jugador pilota cohetes
 históricos (Soyuz, Saturno V, Transbordador, Energía, Ariane 5, Falcon 9, Electron,
 Falcon Heavy, SLS, Starship) hasta la órbita, separando etapas cuando se vacían; algunas
-misiones siguen después: subir a una órbita alta (se apunta a la flecha, se impulsa y se
+misiones siguen después: subir a una órbita alta (se apunta a la marca, se impulsa y se
 suelta el motor: el cohete frena solo al llegar) o acelerar rumbo a la Luna. Si nombras un
 control, usa el que figure en "controles", que depende de si juega en móvil o con teclado. En este
-mundo simplificado la órbita baja empieza en 170 km y hace falta 6 km/s de velocidad
-lateral. También hay una misión de aterrizaje de propulsores.`;
+mundo simplificado hay que aflojar la potencia en Max-Q o el cohete se rompe, soltar etapas y cofia en el
+momento justo y resolver averías: una fuga (event "leak") se cierra aflojando la potencia, un panel suelto
+("panel") manteniendo el rumbo y un fallo de motor ("engine") apagando y reencendiendo.
+La órbita baja empieza en 170 km y hace falta 6 km/s de velocidad lateral. También hay una misión de aterrizaje de propulsores.`;
 
 const PROMPTS = {
   comms: `Eres el Control de Misión de ${"Last Loop"}: un controlador de vuelo veterano,

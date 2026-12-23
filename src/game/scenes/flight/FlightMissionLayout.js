@@ -15,14 +15,17 @@ export function getRingVisibility(altitude, targetAltitude) {
   return progress * progress * (3 - 2 * progress);
 }
 
+// lift: how far above the rocket's base the objects go, or a function of the
+// sample (the middle of the rocket moves up as it drops stages).
 // Space objects by distance along the rendered path, not by altitude. Near
 // orbit the path is almost horizontal, so altitude bunches targets together.
 export function placeAlongClimb(path, count, from, to, spread, lift = 0) {
   const points = path.filter(sample => sample.altitude >= MIN_TARGET_ALTITUDE).map(sample => {
     const base = toRenderSpace(sample.position);
+    const up = typeof lift === "function" ? lift(sample) : lift;
     return {
-      x: base.x + Math.cos(sample.orientation) * lift,
-      y: base.y + Math.sin(sample.orientation) * lift,
+      x: base.x + Math.cos(sample.orientation) * up,
+      y: base.y + Math.sin(sample.orientation) * up,
       altitude: sample.altitude,
       distance: 0,
     };

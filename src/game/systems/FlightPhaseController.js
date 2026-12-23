@@ -64,7 +64,7 @@ export default class FlightPhaseController {
           FLIGHT_PHASES.CRASHED,
           state.peakAltitude >= world.reentryMinPeak
             ? tr("La reentrada fue demasiado rápida. Enciende el motor apuntando hacia arriba para frenar antes del suelo.", "Re-entry was too fast. Fire the engine pointing up to brake before the ground.")
-            : tr("El cohete cayó antes de entrar en órbita. Sigue la flecha: sube recto y luego gira hacia la derecha.", "The rocket fell before reaching orbit. Follow the arrow: climb straight, then turn right."),
+            : tr("El cohete cayó antes de entrar en órbita. Sigue la marca: sube recto y luego gira hacia la derecha.", "The rocket fell before reaching orbit. Follow the marker: climb straight, then turn right."),
         );
       }
 

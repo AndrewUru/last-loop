@@ -1,10 +1,8 @@
 import Phaser from "phaser";
 import { UI_FONT, formatDecimal } from "./theme.js";
-import { getFlightInstruction } from "./FlightHud.js";
+import { getFlightInstruction } from "./FlightInstructions.js";
 import { DYNAMICS } from "../systems/FlightDynamics.js";
 import { FLIGHT_WORLD } from "../systems/FlightSimulator.js";
-import { evaluateChallenge } from "../data/rockets.js";
-import { getFuelPercent } from "../systems/FlightPredictor.js";
 import { addPlate, uiKey } from "./consoleArt.js";
 import { tr } from "../i18n.js";
 
@@ -27,19 +25,32 @@ const DEPTH = 40;
 const ARC = Phaser.Math.DegToRad(50);
 // The gauge artwork is an arc of this radius, with its left edge at x = 0.
 const GAUGE = { radius: 130, half: 13, height: 241 };
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
 const hex = (color) => `#${color.toString(16).padStart(6, "0")}`;
 
 export function getDynamicsInstruction(state, keys, beaconsAhead) {
   if (!state.launched || state.result) return null;
   const cue = state.timingCue;
+  const incident = state.incident;
+  if (incident && !(cue && cue.seconds < 1)) {
+    const progress = `${Math.round(incident.progress * 100)}%`;
+    const titles = {
+      leak: tr(`¡Fuga! ${capital(keys.ease)} · ${progress}`, `Leak! ${capital(keys.ease)} · ${progress}`),
+      panel: tr(`¡Pieza suelta! Sigue la marca · ${progress}`, `Loose panel! Hold the marker · ${progress}`),
+      engine: incident.progress >= 1
+        ? tr(`¡Ahora! Enciende: ${keys.thrust}`, `Now! Light it: ${keys.thrust}`)
+        : tr("¡Fallo de motor! Apaga y reenciende", "Engine trouble! Cut it and relight"),
+    };
+    return { title: titles[incident.type], tone: "danger" };
+  }
   if (cue?.type === "stage" && cue.seconds < DYNAMICS.cueLead) {
     return { title: tr(`Separa en verde (${keys.separate})`, `Stage on green (${keys.separate})`), tone: "warning" };
   }
   if (cue?.type === "fairing" && cue.seconds < DYNAMICS.cueLead + 1) {
-    return { title: tr(`Cofia fuera en verde (${keys.separate})`, `Fairing off on green (${keys.separate})`), tone: "warning" };
+    return { title: tr(`${keys.nose} fuera en verde (${keys.separate})`, `${keys.nose} off on green (${keys.separate})`), tone: "warning" };
   }
   if (state.airLoad > 1) {
-    return { title: tr(`¡Se rompe! ${keys.ease}`, `Breaking up! ${keys.ease}`), tone: "danger" };
+    return { title: tr(`¡Se rompe! ${capital(keys.ease)}`, `Breaking up! ${capital(keys.ease)}`), tone: "danger" };
   }
   if (state.airLoad > 0.8 && state.throttle > 0.7) {
     return { title: tr(`Max-Q: ${keys.ease}`, `Max-Q: ${keys.ease}`), tone: "warning" };
@@ -144,7 +155,7 @@ export default class FlightRingHud {
     this.ring.strokePath();
   }
 
-  update(state, { stats, stageNames }) {
+  update(state, { stageNames, instruction: missionInstruction }) {
     const scene = this.scene;
     const touch = Boolean(scene.touchControlsUi?.visible);
     const pad = !touch && Boolean(scene.registry.get("gamepad")?.isActive());
@@ -154,6 +165,8 @@ export default class FlightRingHud {
         ? { thrust: "RT", ease: tr("suelta RT a medias", "ease RT halfway"), separate: "X", slide: "STICK" }
         : { thrust: tr("ESPACIO", "SPACE"), ease: tr("mantén SHIFT", "hold SHIFT"), separate: "S", slide: "↑ ↓" };
 
+    keys.nose = scene.rocketDef.dynamics.jettison?.name;
+
     const hint = touch ? "" : pad
       ? tr("RT  potencia      STICK  girar / subir y bajar      X  soltar      START  pausa", "RT  power      STICK  steer / slide      X  drop      START  pause")
       : tr("ESPACIO  impulso      SHIFT  aflojar      A / D  girar      S  soltar      ↑ ↓  en el espacio      P  pausa", "SPACE  thrust      SHIFT  ease off      A / D  steer      S  drop      ↑ ↓  in space      P  pause");
@@ -162,22 +175,23 @@ export default class FlightRingHud {
     const beacons = scene.beacons || [];
     const hits = beacons.filter((beacon) => beacon.state === "hit").length;
     const ahead = beacons.filter((beacon) => beacon.state === "ahead").length;
-    this.updateStatus(state, stats, beacons.length ? `◎ ${hits}/${beacons.length}   ` : "");
+    const counter = scene.getMissionCounter(state) || (beacons.length ? `◎ ${hits}/${beacons.length}` : "");
+    this.updateStatus(state, counter ? `${counter}   ` : "");
     const instruction =
-      (!state.separationCue && getDynamicsInstruction(state, keys, ahead)) ||
+      (!state.separationCue && ((state.incident && getDynamicsInstruction(state, keys, ahead)) || missionInstruction)) ||
+      (!state.separationCue && !state.engineLocked && getDynamicsInstruction(state, keys, ahead)) ||
       getFlightInstruction(state, keys.thrust, { stageNames, separateLabel: keys.separate });
     this.drawBar(instruction.tone);
     this.setTitle(instruction.title);
     this.drawRing(state);
   }
 
-  updateStatus(state, stats, prefix) {
+  updateStatus(state, prefix) {
     const { x, y, width, height } = this.panelBounds;
     const phases = state.missionPhases.length;
-    const challenge = this.scene.rocketDef.challenge;
-    const fuel = getFuelPercent(state, stats);
-    const lost = challenge.minFuel && fuel < challenge.minFuel;
-    const earned = state.result && evaluateChallenge(challenge, { ...this.scene.getMissionCounters(), success: state.result === "success", time: state.time, fuelPercent: fuel }).completed;
+    const star = this.scene.getStarState(state);
+    const lost = star === "lost";
+    const earned = star === "won";
     const text = `${prefix}${tr("FASE", "PHASE")} ${Math.min(state.missionPhase + 1, phases)}/${phases}  ${lost ? "☆" : "★"}`;
     if (this.status.text !== text) this.status.setText(text);
     this.status
@@ -235,6 +249,13 @@ export default class FlightRingHud {
     // Damage never heals: what is left of the hull, outside the load.
     if (state.hull < 0.995) {
       this.arc(cx, cy, radius + 13, ARC, ARC - 2 * ARC * state.hull, 3, HUD_COLORS.orange);
+    }
+
+    // Trouble: the fuel side pulses red, and fills green as it gets fixed.
+    if (state.incident) {
+      const beat = 0.55 + 0.45 * Math.sin(scene.time.now / 70);
+      this.arc(cx, cy, radius + 13, left[0], left[1], 5, HUD_COLORS.orange, beat);
+      this.arc(cx, cy, radius + 13, left[0], left[0] + 2 * ARC * state.incident.progress, 5, HUD_COLORS.green);
     }
 
     this.drawHeading(state, cx, cy, radius);

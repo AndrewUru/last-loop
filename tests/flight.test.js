@@ -5,6 +5,7 @@ import FlightPredictor from '../src/game/systems/FlightPredictor.js';
 import FlightSimulator from '../src/game/systems/FlightSimulator.js';
 import FlightModel from '../src/game/systems/FlightModel.js';
 import { buildStages } from '../src/game/systems/Staging.js';
+import { planIncidents } from '../src/game/systems/Incidents.js';
 import { DYNAMICS, planBeacons, scorePrecision } from '../src/game/systems/FlightDynamics.js';
 
 const STEP = 1000 / 30;
@@ -312,9 +313,68 @@ test('beacons sit on both sides of the coast, within reach of the thrusters', ()
   assert.ok(DYNAMICS.rcsSpeed * DYNAMICS.beaconSpacing > DYNAMICS.beaconOffset * 2);
 });
 
-test('flight precision adds four skills and hands out medals', () => {
-  assert.equal(scorePrecision({ staging: 'perfect', fairing: 'perfect', hull: 1, beacons: 5, beaconsHit: 5 }).total, 100);
-  const poor = scorePrecision({ staging: 'late', fairing: null, hull: 0.4, beacons: 5, beaconsHit: 0 });
-  assert.equal(poor.total, 15);
+test('flight precision scores the skills the flight asked for and hands out medals', () => {
+  const jettison = { name: 'Cofia', quality: 'perfect' };
+  assert.equal(scorePrecision({ stagings: ['perfect', 'perfect'], jettison, beacons: 5, beaconsHit: 5 }).total, 100);
+  assert.equal(scorePrecision({ stagings: ['perfect'] }).total, 100);
+  const poor = scorePrecision({ stagings: ['late'], jettison: { name: 'Cofia', quality: null }, hull: 0.4, beacons: 5, incidents: [{ result: 'torn' }] });
+  assert.equal(poor.total, 12);
   assert.equal(poor.medal, null);
+});
+
+// --- Incidents (systems/Incidents.js) ---
+
+const seeded = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+
+// Reacts `delay` seconds after the alarm, or never.
+function flyWithIncidents(rocket, incidents, delay = 0.8) {
+  const sim = new FlightSimulator(rocket.stats, { ...getFlightOptions(rocket), incidents });
+  let s = sim.state;
+  let easing = false;
+  let off = 0;
+  for (let i = 0; i < 60 * 300 && !s.result; i += 1) {
+    easing = s.airLoad > (easing ? 0.8 : 0.92);
+    const acting = s.incident && s.incident.elapsed > delay ? s.incident.type : null;
+    off = acting === 'engine' ? off + 1 : 0;
+    const aligned = s.missionPhase === 0 || Math.abs(s.guidanceError) < 0.2;
+    const coast = s.cutEngineCue || !aligned || (off > 0 && off < 30);
+    const steering = s.incident?.type !== 'panel' || acting;
+    s = sim.update(1000 / 60, {
+      engineOn: !coast, throttle: coast ? 0 : easing || acting === 'leak' ? 0.55 : 1,
+      steer: s.rcsActive || !steering ? 0 : Math.abs(s.guidanceError) > 0.06 ? Math.sign(s.guidanceError) : 0,
+      separate: s.separationCue || (s.timingCue?.type === 'fairing' && s.timingCue.seconds <= 0),
+    });
+  }
+  return s;
+}
+
+test('every rocket can be saved from whatever goes wrong', () => {
+  for (const rocket of ROCKETS) {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const incidents = planIncidents(rocket, { random: seeded(seed * 7919) });
+      assert.equal(incidents.length, rocket.dynamics.risk, rocket.id);
+      const s = flyWithIncidents(rocket, incidents);
+      const label = `${rocket.id}/${seed}: ${incidents.map(i => i.type)}`;
+      assert.equal(s.result, 'success', `${label}: ${s.reason}`);
+      assert.ok(s.incidentLog.every(({ result }) => result === 'fixed'), label);
+    }
+  }
+});
+
+test('ignoring an incident has a price', () => {
+  const rocket = ROCKETS.find(r => r.id === 'ariane-5');
+  const alone = (type, delay) => flyWithIncidents(rocket, [{ type, stage: 0, fuel: 0.7, side: 1 }], delay);
+  assert.ok(alone('leak', Infinity).totalFuel < alone('leak').totalFuel || alone('leak', Infinity).failure);
+  const torn = alone('panel', Infinity);
+  assert.equal(torn.incidentLog[0].result, 'torn');
+  assert.ok(torn.hull < 0.8);
+  assert.equal(alone('engine', Infinity).incidentLog[0].result, 'dropped');
+});
+
+test('the first flight has no incidents, and single-burn missions never ask for a relight', () => {
+  assert.deepEqual(planIncidents(ROCKETS[0], { firstFlight: true }), []);
+  const heavy = ROCKETS.find(r => r.id === 'falcon-heavy');
+  for (let seed = 1; seed < 40; seed += 1) {
+    assert.ok(planIncidents(heavy, { random: seeded(seed) }).every(({ type }) => type !== 'engine'));
+  }
 });

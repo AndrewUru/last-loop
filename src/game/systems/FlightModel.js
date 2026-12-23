@@ -1,6 +1,7 @@
 import { FLIGHT_PHASES, getPhaseLabel } from "./FlightPhaseController.js";
 import { buildStages } from "./Staging.js";
 import { DYNAMICS, getAirLoad, rateTiming } from "./FlightDynamics.js";
+import { getEngineHealth, updateIncidents } from "./Incidents.js";
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -92,7 +93,10 @@ export default class FlightModel {
   //   { type: "orbit" } | { type: "raise", altitude } | { type: "escape", speed }
   constructor(stats, options = {}) {
     this.stats = stats;
-    this.dynamics = Boolean(options.dynamics);
+    // dynamics: the rocket's entry in rockets.js; incidents: what goes wrong on
+    // this flight (Incidents.js). Without them nothing does.
+    this.dynamics = options.dynamics || null;
+    this.incidents = options.incidents || [];
     this.wind = options.wind || 0;
     this.windPhase = options.windPhase || 0;
     const { stages, payloadDry, fuelMassFactor } = buildStages(stats, options.stages);
@@ -165,14 +169,19 @@ export default class FlightModel {
       currentG: 1,
       peakAltitude: 0,
       reentryHeat: 0,
-      dynamics: this.dynamics,
+      dynamics: Boolean(this.dynamics),
       // Air load as a share of what the hull takes, and the hull left (0..1).
       airLoad: 0,
       hull: 1,
       // Seconds the burning stage has been dry.
       dryTime: 0,
       timings: { staging: null, fairing: null },
-      fairingOn: this.dynamics,
+      stagings: [],
+      incident: null,
+      incidentLog: [],
+      pendingIncidents: this.incidents.map((incident) => ({ ...incident })),
+      scar: 0,
+      fairingOn: Boolean(this.dynamics?.jettison),
       fairingDue: null,
       // Seconds to the next timed separation: { type, seconds } or null.
       timingCue: null,
@@ -187,7 +196,7 @@ export default class FlightModel {
 
   // Payload plus every stage still attached, with the fuel left in each.
   getCurrentMass(state) {
-    let mass = this.payloadDry * (this.dynamics && !state.fairingOn ? 1 - DYNAMICS.fairingMass : 1);
+    let mass = this.payloadDry * (this.dynamics?.jettison && !state.fairingOn ? 1 - DYNAMICS.fairingMass : 1);
     for (let index = state.stage; index < this.stages.length; index += 1) {
       const fuel = index === state.stage ? state.fuelRemaining : state.stageFuel[index];
       mass += this.stages[index].dry + fuel * this.fuelMassFactor;
@@ -218,6 +227,7 @@ export default class FlightModel {
     if (this.dynamics) {
       const quality = rateTiming(state.dryTime > 0 ? state.dryTime : -this.getTimeToDry(state));
       state.timings.staging = quality;
+      state.stagings.push(quality);
       if (quality === "perfect") this.applyKick(state, DYNAMICS.perfectKick);
       state.dryTime = 0;
     }
@@ -258,7 +268,7 @@ export default class FlightModel {
   }
 
   updateDynamics(state, dt) {
-    state.airLoad = getAirLoad(state);
+    state.airLoad = getAirLoad(state, this.dynamics.loadLimit);
     state.hull = Math.max(0, state.hull - Math.max(0, state.airLoad - 1) * DYNAMICS.hullDamage * dt);
     state.dryTime = this.canSeparate(state) && state.fuelRemaining <= 0.01 ? state.dryTime + dt : 0;
     if (this.canSeparate(state)) {
@@ -523,6 +533,7 @@ export default class FlightModel {
     if (this.dynamics) this.updateThrusters(state, dt);
     if (!state.rcsActive) this.updateOrientation(state, dt);
     this.applyWind(state, dt);
+    if (this.dynamics) updateIncidents(state, dt);
 
     const throttle = state.throttle;
     if (throttle > 0) {
@@ -530,7 +541,7 @@ export default class FlightModel {
     }
 
     const mass = Math.max(this.getCurrentMass(state), 1);
-    const thrustAcceleration = throttle > 0 ? (this.getStageThrust(state) * throttle) / mass : 0;
+    const thrustAcceleration = throttle > 0 ? (this.getStageThrust(state) * throttle * getEngineHealth(state)) / mass : 0;
     const thrust = {
       x: Math.cos(state.localOrientation) * thrustAcceleration,
       y: -Math.sin(state.localOrientation) * thrustAcceleration,

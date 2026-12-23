@@ -78,7 +78,7 @@ export default class FlightPredictor {
     flyPerfectly(stats, options, (state, step) => {
       const reachedOrbit = state.missionPhase > 0 || state.orbitAchieved;
       if (state.launched && (step % TRACE_EVERY === 0 || reachedOrbit)) {
-        samples.push({ altitude: state.altitude, position: { ...state.position }, orientation: state.orientation });
+        samples.push({ altitude: state.altitude, position: { ...state.position }, orientation: state.orientation, stage: state.stage });
       }
       return reachedOrbit;
     });

@@ -3,6 +3,7 @@ import MissionControl from "../../ai/MissionControl.js";
 import { getMissionPhases } from "../../data/rockets.js";
 import { getIssPosition, getUpcomingLaunches, summarizeLaunch } from "../../data/realSpace.js";
 import { UI_FONT, formatSeconds } from "../../ui/theme.js";
+import { INCIDENTS } from "../../systems/Incidents.js";
 import { tr } from "../../i18n.js";
 
 // Mission Control on the radio during a flight: a pre-launch briefing with
@@ -157,10 +158,10 @@ export const flightSceneCommsMethods = {
   // How this pilot flies, so Control never names a key that is not there.
   getControlNames() {
     return this.touchControlsUi?.visible
-      ? { impulso: tr("botón IMPULSO", "THRUST button"), girar: tr("flechas en pantalla", "on-screen arrows"), separar: tr("botón SEPARAR", "STAGE button") }
+      ? { impulso: tr("palanca de potencia", "power lever"), aflojar: tr("bajar la palanca", "lower the lever"), girar: tr("flechas en pantalla", "on-screen arrows"), separar: tr("botón SOLTAR", "DROP button") }
       : this.registry.get("gamepad")?.isActive()
         ? { impulso: tr("botón A o gatillo RT del mando", "gamepad A button or RT trigger"), girar: tr("stick izquierdo", "left stick"), separar: tr("botón X del mando", "gamepad X button") }
-        : { impulso: tr("ESPACIO", "SPACE"), girar: tr("teclas A y D", "A and D keys"), separar: tr("tecla S", "S key") };
+        : { impulso: tr("ESPACIO", "SPACE"), aflojar: "SHIFT", girar: tr("teclas A y D", "A and D keys"), separar: tr("tecla S", "S key") };
   },
 
   // What Control knows about the flight right now.
@@ -241,6 +242,16 @@ export const flightSceneCommsMethods = {
       log.events.push({ evento: tr("Entrada en el espacio · 100 km", "Entering space · 100 km"), tiempo_s: round(state.time, 1) });
       this.missionControl.report("space", telemetry());
     }
+    if (state.incident && state.incident !== seen.incident) {
+      seen.incident = state.incident;
+      const { type } = state.incident;
+      log.events.push({ evento: INCIDENTS[type].name, tiempo_s: round(state.time, 1) });
+      this.missionControl.report(type, { ...telemetry(), averia: INCIDENTS[type].name }, { priority: true });
+    }
+    if (state.incidentLog.length > (seen.incidentsClosed || 0)) {
+      seen.incidentsClosed = state.incidentLog.length;
+      if (state.incidentLog.at(-1).result === "fixed") this.missionControl.report("repaired", telemetry(), { priority: true });
+    }
     if (state.separationCue && !seen.cue) {
       seen.cue = true;
       log.stageEmptyAt = state.time;
@@ -289,6 +300,7 @@ export const flightSceneCommsMethods = {
       altura_max_km: round(result.maxAltitude, 0),
       combustible_final_pct: result.fuelPercent,
       separaciones: this.flightLog.separations,
+      averias: (state.incidentLog || []).map(({ type, result: outcome }) => `${INCIDENTS[type].name}: ${outcome === "fixed" ? "resuelta" : "sin resolver"}`),
       velocidad_max_q_kms: round(this.flightLog.maxQSpeed),
       fases: getMissionPhases(this.rocketDef).map((p) => p.type),
       fase_alcanzada: state.missionPhase + 1,
@@ -325,9 +337,11 @@ export const flightSceneCommsMethods = {
       `You took ${formatSeconds(late[0].espera_tras_vaciarse_s)} to drop the ${late[0].etapa}: every second without thrust pulls you down.`,
     ));
     else if (t.separaciones.length) parts.push(tr("Separaciones limpias y a tiempo.", "Clean, on-time separations."));
+    const open = (t.averias || []).filter((line) => line.endsWith("sin resolver")).length;
+    if (open) parts.push(tr("Quedó alguna avería sin resolver: míralas en cuanto suene la alarma.", "Some trouble was left unsolved: act as soon as the alarm sounds."));
     if (t.reto?.falta) parts.push(`${tr("Para conseguir la insignia", "To earn the patch")}: ${t.reto.falta}`);
     else if (this.simulator?.state.failure === "breakup") parts.push(tr("Consejo: cuando la carga pase del 80%, baja la potencia y espera a que ceda.", "Tip: when the load passes 80%, lower the power and wait for it to drop."));
-    else if (t.resultado !== "éxito") parts.push(tr("Consejo: sigue la flecha verde y separa en cuanto el HUD lo pida.", "Tip: follow the green arrow and drop stages as soon as the HUD says so."));
+    else if (t.resultado !== "éxito") parts.push(tr("Consejo: sigue la marca verde y separa en cuanto el HUD lo pida.", "Tip: follow the green marker and drop stages as soon as the HUD says so."));
     return parts.join(" ");
   },
 

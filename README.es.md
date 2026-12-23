@@ -189,14 +189,15 @@ tools/                 # Script para preparar las ilustraciones
 
 Las misiones se definen en el mismo archivo combinando reglas (`targets`, `hazards`, `maxQ`, `wind`, `night`, `singleBurn`, `maxTime`, `minFuel`), así que es fácil crear nuevas.
 
-### Vuelo con decisiones (de momento, solo Falcon 9)
+### Vuelo con decisiones
 
-Los cohetes con `dynamics: true` en `data/rockets.js` vuelan con reglas propias y con el HUD de anillo:
+Los diez cohetes comparten estas reglas, ajustadas a cada uno en `dynamics` (`data/rockets.js`):
 
 - **Carga del aire:** en Max-Q hay que aflojar la potencia (`SHIFT`, bajar la palanca o el gatillo RT a medias) o el cohete se rompe.
 - **Separaciones con ritmo:** la etapa y la cofia tienen un momento perfecto, marcado por un círculo que se cierra.
 - **Balizas:** al planear en el espacio, `↑ ↓` mueven el cohete para cruzarlas.
-- **Precisión:** cuatro habilidades de 25 puntos, con medalla en el informe.
+- **Averías** (`systems/Incidents.js`): una fuga se cierra aflojando la potencia, un panel suelto se asienta manteniendo el rumbo y un motor que falla se arregla apagándolo y reencendiéndolo. El primer vuelo no tiene ninguna.
+- **Precisión:** hasta 25 puntos por habilidad, sobre 100, con medalla en el informe.
 
 Las piezas gráficas `hud-*.webp` salen de `art/incoming/hud/hud-sheet.png` con `python tools/prepare_hud.py`. Los valores están en `systems/FlightDynamics.js`, el HUD en `ui/FlightRingHud.js` y los mandos táctiles en `ui/FlightLeverControls.js`.
 

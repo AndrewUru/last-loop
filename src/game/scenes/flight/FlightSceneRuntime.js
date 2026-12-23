@@ -6,7 +6,6 @@ import MissionSystem from "../../systems/MissionSystem.js";
 import FlightJournal from "../../systems/FlightJournal.js";
 import { FLIGHT_PHASES, FLIGHT_WORLD } from "../../systems/FlightSimulator.js";
 import {
-  CAMERA_FLIGHT_FILL,
   CAMERA_RING_FILL,
   CAMERA_LEAD,
   CAMERA_RUMBLE_MAX_PIXELS,
@@ -97,11 +96,11 @@ export const flightSceneRuntimeMethods = {
     this.updateTrail(state);
     this.updateTrajectory(state, prediction);
     this.updateWorldVisuals(state);
-    this.updateGuidanceArrow(state);
     this.updateExhaust(state, time, delta);
     this.updateSpeedEffects(state, delta);
     this.updateMission(state, delta);
     this.updateDynamics(state, delta);
+    this.updateIncidentVisuals(state, delta);
   },
 
   updateHud(state) {
@@ -239,7 +238,7 @@ export const flightSceneRuntimeMethods = {
     );
     const padZoom = (minViewport * CAMERA_PAD_FILL) / Math.max(this.rocketHeight, ROCKET_CELL_SIZE * 3);
     // Small rockets are framed like an average one so the view does not shrink with them.
-    const flightZoom = (minViewport * (this.rocketDef.dynamics ? CAMERA_RING_FILL : CAMERA_FLIGHT_FILL)) / Math.max(this.rocketHeight, 40);
+    const flightZoom = (minViewport * CAMERA_RING_FILL) / Math.max(this.rocketHeight, 40);
     const climb = smoothstep(renderAltitude / 40);
     const speedShare = Phaser.Math.Clamp(state.speed / FLIGHT_WORLD.orbitTargetHorizontalSpeed, 0, 1.3);
     // After the first orbit the chase camera pulls back so the target ring
@@ -247,7 +246,7 @@ export const flightSceneRuntimeMethods = {
     if (state.missionPhase > 0) {
       this.phaseShot = Math.min(1, (this.phaseShot || 0) + delta / 2500);
     }
-    const phasePullback = Phaser.Math.Linear(1, this.rocketDef.dynamics ? 0.72 : 0.28, smoothstep(this.phaseShot || 0));
+    const phasePullback = Phaser.Math.Linear(1, 0.72, smoothstep(this.phaseShot || 0));
     const focus = this.updateCraftFocus(state, delta);
     const chaseZoom =
       focus.zoom * (Phaser.Math.Linear(padZoom, flightZoom, climb) / (1 + CAMERA_SPEED_PULLBACK * speedShare)) * phasePullback;
@@ -277,7 +276,7 @@ export const flightSceneRuntimeMethods = {
     // Frame the free area below the HUD, not the whole screen, and never let
     // the rocket slide under the HUD panel or the touch buttons.
     const hud = this.hud.panelBounds;
-    const safeTop = Math.max(hud ? hud.y + hud.height : 32, this.missionTrackerBottom || 0) + 28;
+    const safeTop = (hud ? hud.y + hud.height : 32) + 28;
     let safeBottom = height - (this.touchControlsUi.visible ? 150 : 50);
     // While Mission Control is talking, the rocket rises above its panel
     // (on a phone held upright the panel sits across the middle of the view).
@@ -447,45 +446,6 @@ export const flightSceneRuntimeMethods = {
       this.trajectoryGraphics.fillStyle(color, 0.2 + fade * 0.6);
       fillDot(this.trajectoryGraphics, renderPoint.x, renderPoint.y, radius);
     });
-  },
-
-  // Arrow from the rocket towards the heading the pilot should hold.
-  updateGuidanceArrow(state) {
-    const arrow = this.guidanceArrow;
-    arrow.clear();
-
-    if (this.finished || this.rocketDef.dynamics || !state.launched || state.cutEngineCue || state.fuelRemaining <= 0.01) {
-      return;
-    }
-
-    const zoom = Math.max(this.cameras.main.zoom, 0.01);
-    const angle = state.guidanceAngle + (state.arcAngle || 0);
-    const aligned = Math.abs(state.guidanceError) < Phaser.Math.DegToRad(7);
-    const color = aligned ? 0x73f7c0 : 0xffd166;
-    const centerX = this.rocket.x + Math.cos(this.getVisualOrientation()) * (this.rocketHeight / 2);
-    const centerY = this.rocket.y + Math.sin(this.getVisualOrientation()) * (this.rocketHeight / 2);
-    const start = this.rocketHeight * 0.65 + 6 / zoom;
-    const length = start + 70 / zoom;
-    const head = 14 / zoom;
-    const tipX = centerX + Math.cos(angle) * length;
-    const tipY = centerY + Math.sin(angle) * length;
-
-    arrow.lineStyle(4 / zoom, color, 0.95);
-    arrow.lineBetween(
-      centerX + Math.cos(angle) * start,
-      centerY + Math.sin(angle) * start,
-      tipX,
-      tipY,
-    );
-    arrow.fillStyle(color, 0.95);
-    arrow.fillTriangle(
-      tipX + Math.cos(angle) * head,
-      tipY + Math.sin(angle) * head,
-      tipX + Math.cos(angle + 2.5) * head,
-      tipY + Math.sin(angle + 2.5) * head,
-      tipX + Math.cos(angle - 2.5) * head,
-      tipY + Math.sin(angle - 2.5) * head,
-    );
   },
 
   updateRocketPose(state) {

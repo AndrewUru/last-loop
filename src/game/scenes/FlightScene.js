@@ -1,8 +1,6 @@
 import Phaser from "phaser";
 import { getFlightOptions, getRocket, loadSelectedRocketId } from "../data/rockets.js";
 import { trackScreen } from "../systems/Analytics.js";
-import FlightHud from "../ui/FlightHud.js";
-import FlightTouchControls from "../ui/FlightTouchControls.js";
 import FlightRingHud from "../ui/FlightRingHud.js";
 import FlightLeverControls from "../ui/FlightLeverControls.js";
 import { CAMERA_PAD_FILL, CAMERA_LAUNCH_RELEASE_MS, ROCKET_CELL_SIZE } from "./flight/FlightSceneConstants.js";
@@ -19,6 +17,7 @@ import { flightSceneZoomMethods } from "./flight/FlightSceneZoom.js";
 import { flightSceneCommsMethods } from "./flight/FlightSceneComms.js";
 import { flightSceneIssMethods } from "./flight/FlightSceneIss.js";
 import { flightSceneDynamicsMethods } from "./flight/FlightSceneDynamics.js";
+import { flightSceneIncidentMethods } from "./flight/FlightSceneIncidents.js";
 import { flightScenePauseMethods } from "./flight/FlightScenePause.js";
 import { RETRY_COUNTDOWN_MS, createFlightRuntimeState } from "./flight/FlightSceneState.js";
 import { tr } from "../i18n.js";
@@ -48,6 +47,7 @@ class FlightScene extends Phaser.Scene {
     this.createHud();
     this.createMission();
     this.createDynamics();
+    this.createIncidents();
     this.createMissionOverlay();
     this.createComms();
     this.createLaunchCountdown();
@@ -68,7 +68,7 @@ class FlightScene extends Phaser.Scene {
       createFlightRuntimeState(
         this.input,
         this.stats,
-        { wind: challenge.wind, windPhase: Math.random() * Math.PI * 2, ...getFlightOptions(this.rocketDef) },
+        { wind: challenge.wind, windPhase: Math.random() * Math.PI * 2, incidents: this.planFlightIncidents(), ...getFlightOptions(this.rocketDef) },
         this.isRetry ? { countdownMs: RETRY_COUNTDOWN_MS } : undefined,
       ),
     );
@@ -82,10 +82,9 @@ class FlightScene extends Phaser.Scene {
 
 
   createHud() {
-    const ring = this.rocketDef.dynamics;
-    this.hud = ring ? new FlightRingHud(this) : new FlightHud(this);
+    this.hud = new FlightRingHud(this);
     this.hud.create();
-    this.touchControlsUi = new (ring ? FlightLeverControls : FlightTouchControls)(this, {
+    this.touchControlsUi = new FlightLeverControls(this, {
       onSteerLeft: (active) => { this.touchControls.steerLeft = active; },
       onSteerRight: (active) => { this.touchControls.steerRight = active; },
       onThrust: (active) => { this.touchControls.thrust = active; },
@@ -173,7 +172,7 @@ class FlightScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.launchCountdownText?.setPosition(
       width / 2,
-      Math.max(height * 0.24, (this.missionTrackerBottom || 0) + Math.min(width, height) * 0.1),
+      Math.max(height * 0.24, this.hud.panelBounds.y + this.hud.panelBounds.height + Math.min(width, height) * 0.1),
     );
 
     if (second !== sequence.lastSecond) {
@@ -286,6 +285,7 @@ Object.assign(
   flightSceneCommsMethods,
   flightSceneIssMethods,
   flightSceneDynamicsMethods,
+  flightSceneIncidentMethods,
   flightScenePauseMethods,
 );
 

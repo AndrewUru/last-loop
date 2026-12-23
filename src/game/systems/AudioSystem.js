@@ -231,6 +231,10 @@ export default class AudioSystem {
   }
 
   // A part locking into place: metallic clank with a low thud.
+  playHiss(strength = 1) {
+    this.burst({ type: "white", filterType: "highpass", frequency: 2600, q: 0.6, level: 0.16 * strength, attack: 0.03, decay: 0.32 });
+  }
+
   playPlace() {
     if (!this.ready) return;
     this.tone({ type: "sine", from: vary(140), to: 70, level: 0.3, decay: 0.12 });

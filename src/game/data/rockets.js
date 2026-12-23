@@ -23,6 +23,13 @@ const SELECTED_KEY = "last-loop-rocket";
 // fuel / fuelUse set how long the engines burn, controlAuthority speeds up
 // turning and width / dragReduction set the air drag.
 //
+// `dynamics` feeds systems/FlightDynamics.js and systems/Incidents.js:
+//   loadLimit  air load the hull takes; close to the peak of a full-throttle
+//              climb it forgives, well below it the pilot has to ease off
+//   risk       how many things may go wrong on a flight
+//   jettison   what is dropped from the nose in space: { kind, name, to },
+//              `to` being where it ends, as a share of the image
+//
 // Each rocket has one mission. Every mission ends in orbit; on top of that it
 // can ask for any mix of:
 //   targets: { kind: "rings" | "parts", count }  fly through rings or pick up
@@ -40,6 +47,7 @@ const SELECTED_KEY = "last-loop-rocket";
 export const ROCKETS = [
   {
     id: "soyuz",
+    dynamics: { loadLimit: 7.4, risk: 1, jettison: { kind: "tower", name: tr("Torre", "Escape tower"), to: 0.11 } },
     name: "Soyuz",
     year: 1966,
     country: tr("URSS", "USSR"),
@@ -58,6 +66,7 @@ export const ROCKETS = [
   },
   {
     id: "saturn-v",
+    dynamics: { loadLimit: 6.1, risk: 1, jettison: { kind: "tower", name: tr("Torre", "Escape tower"), to: 0.105 } },
     name: tr("Saturno V", "Saturn V"),
     year: 1967,
     country: tr("EE. UU.", "USA"),
@@ -76,6 +85,7 @@ export const ROCKETS = [
   },
   {
     id: "shuttle",
+    dynamics: { loadLimit: 8.2, risk: 1 },
     name: tr("Transbordador espacial", "Space Shuttle"),
     shortName: "Shuttle",
     year: 1981,
@@ -94,6 +104,7 @@ export const ROCKETS = [
   },
   {
     id: "energia",
+    dynamics: { loadLimit: 7.8, risk: 2, jettison: { kind: "fairing", name: tr("Cofia", "Fairing"), to: 0.29 } },
     name: tr("Energía", "Energia"),
     year: 1987,
     country: tr("URSS", "USSR"),
@@ -111,6 +122,7 @@ export const ROCKETS = [
   },
   {
     id: "ariane-5",
+    dynamics: { loadLimit: 8.2, risk: 2, jettison: { kind: "fairing", name: tr("Cofia", "Fairing"), to: 0.32 } },
     name: "Ariane 5",
     year: 1996,
     country: tr("Europa", "Europe"),
@@ -129,8 +141,7 @@ export const ROCKETS = [
   },
   {
     id: "falcon-9",
-    // Flies with the rules in systems/FlightDynamics.js and the flight-ring HUD.
-    dynamics: true,
+    dynamics: { loadLimit: 11, risk: 2, jettison: { kind: "fairing", name: tr("Cofia", "Fairing"), to: 0.24 } },
     name: "Falcon 9",
     year: 2010,
     country: tr("EE. UU.", "USA"),
@@ -148,6 +159,7 @@ export const ROCKETS = [
   },
   {
     id: "electron",
+    dynamics: { loadLimit: 13, risk: 1, jettison: { kind: "fairing", name: tr("Cofia", "Fairing"), to: 0.19 } },
     name: "Electron",
     year: 2017,
     country: tr("Nueva Zelanda", "New Zealand"),
@@ -165,6 +177,7 @@ export const ROCKETS = [
   },
   {
     id: "falcon-heavy",
+    dynamics: { loadLimit: 10.2, risk: 2, jettison: { kind: "fairing", name: tr("Cofia", "Fairing"), to: 0.225 } },
     name: "Falcon Heavy",
     shortName: "F. Heavy",
     year: 2018,
@@ -184,6 +197,7 @@ export const ROCKETS = [
   },
   {
     id: "sls",
+    dynamics: { loadLimit: 7, risk: 2, jettison: { kind: "tower", name: tr("Torre", "Escape tower"), to: 0.135 } },
     name: "SLS",
     year: 2022,
     country: tr("EE. UU.", "USA"),
@@ -202,6 +216,7 @@ export const ROCKETS = [
   },
   {
     id: "starship",
+    dynamics: { loadLimit: 14, risk: 2 },
     name: "Starship",
     year: 2023,
     country: tr("EE. UU.", "USA"),
@@ -235,7 +250,7 @@ export function getMissionPhases(rocket) {
 
 // What the flight model needs from a rocket besides its stats.
 export function getFlightOptions(rocket) {
-  return { stages: rocket.stages, phases: getMissionPhases(rocket), dynamics: Boolean(rocket.dynamics) };
+  return { stages: rocket.stages, phases: getMissionPhases(rocket), dynamics: rocket.dynamics };
 }
 
 export function getRocketTextureKey(rocket) {

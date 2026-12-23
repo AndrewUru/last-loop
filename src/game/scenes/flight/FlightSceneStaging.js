@@ -138,7 +138,8 @@ export const flightSceneStagingMethods = {
     shockwave(this, jointX, jointY, { color: 0xffffff, radius: this.rocketWidth * 2.2, width: 2 / zoom, duration: 450, depth: 22, register, scrollFactor: 1 });
     this.cameras.main.shake(220, 0.004);
     this.audio?.playStageSeparation?.();
-    this.showStageBanner(index, state);
+    this.dropIncidentMarks(index);
+    this.showTimingBanner(tr("Separación", "Staging"), state.stagings[index] || state.timings.staging);
   },
 
   updateDebris(dt) {
@@ -164,27 +165,10 @@ export const flightSceneStagingMethods = {
     });
   },
 
-  // A short line under the HUD: which stage went and which one burns now.
-  showStageBanner(index, state) {
-    const stages = this.rocketDef.stages || [];
-    const next = stages[state.stage];
-    if (this.rocketDef.dynamics) {
-      this.showTimingBanner(tr("Separación", "Staging"), state.timings.staging);
-      return;
-    }
-    this.flashBanner(
-      `${tr("Separación", "Separation")} · ${stages[index]?.name || tr("etapa", "stage")}`,
-      next ? `${tr("Ahora", "Now")}: ${next.name}` : "",
-      "#ffe0a8",
-    );
-  },
-
   // Big centred text in screen space that fades out on its own.
   flashBanner(title, subtitle = "", color = "#ffffff") {
-    const { width, height } = this.scale;
-    const y = this.rocketDef.dynamics
-      ? this.hud.panelBounds.y + this.hud.panelBounds.height + 34
-      : Math.max(this.hud.panelBounds.y + this.hud.panelBounds.height + 70, height * 0.3);
+    const { width } = this.scale;
+    const y = this.hud.panelBounds.y + this.hud.panelBounds.height + 34;
     this.bannerObjects?.forEach((obj) => obj.destroy());
     const titleText = this.add
       .text(width / 2, y, title, {

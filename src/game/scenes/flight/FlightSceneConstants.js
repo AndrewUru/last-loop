@@ -20,8 +20,6 @@ export const GROUND_CURVE_END = 100;
 // Chase camera, as shares of the shorter screen side: keep a slightly wider
 // launch framing so ground separation is easier to perceive before chase mode.
 export const CAMERA_PAD_FILL = 0.26;
-export const CAMERA_FLIGHT_FILL = 0.24;
-// Closer chase for the flight-ring HUD, which leaves more of the screen free.
 export const CAMERA_RING_FILL = 0.36;
 export const CAMERA_SPEED_PULLBACK = 0.3;
 export const CAMERA_LEAD = 0.12;

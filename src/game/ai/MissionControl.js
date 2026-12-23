@@ -9,11 +9,11 @@ import { LANG, tr } from "../i18n.js";
 const BUILT_IN = {
   briefing: tr(
     [
-      "Aquí Control. Sistemas en verde, piloto. Sigue la flecha y separa cada etapa en cuanto se vacíe.",
+      "Aquí Control. Sistemas en verde, piloto. Sigue la marca y separa cada etapa en cuanto se vacíe.",
       "Control a piloto: cuenta atrás en marcha. Despegue vertical, giro suave a la derecha y a por la órbita.",
     ],
     [
-      "Control here. All systems go, pilot. Follow the arrow and drop each stage as soon as it's empty.",
+      "Control here. All systems go, pilot. Follow the marker and drop each stage as soon as it's empty.",
       "Control to pilot: countdown is running. Straight up, gentle turn to the right, and on to orbit.",
     ],
   ),
@@ -30,8 +30,8 @@ const BUILT_IN = {
     ["Stage depleted. Separate now, pilot.", "Zero fuel in this stage: separation!"],
   ),
   separation: tr(
-    ["Separación confirmada. Encendido de la siguiente etapa.", "Etapa fuera. Buen trabajo, sigue la flecha."],
-    ["Separation confirmed. Next stage ignition.", "Stage away. Nice work, follow the arrow."],
+    ["Separación confirmada. Encendido de la siguiente etapa.", "Etapa fuera. Buen trabajo, sigue la marca."],
+    ["Separation confirmed. Next stage ignition.", "Stage away. Nice work, follow the marker."],
   ),
   space: tr(
     ["Superas los 100 km: bienvenido al espacio.", "Línea de Kármán superada. Ya estás en el espacio."],
@@ -40,6 +40,22 @@ const BUILT_IN = {
   orbit: tr(
     ["¡Órbita confirmada! Siguiente objetivo en pantalla.", "Inserción orbital nominal. Prepárate para la siguiente fase."],
     ["Orbit confirmed! Next objective on screen.", "Nominal orbit insertion. Get ready for the next phase."],
+  ),
+  leak: tr(
+    ["¡Fuga de combustible! Baja la potencia para cerrar la válvula.", "Perdemos combustible, piloto. Afloja y aguanta."],
+    ["Fuel leak! Lower the power to seal the valve.", "We're losing fuel, pilot. Ease off and hold."],
+  ),
+  panel: tr(
+    ["Se ha soltado un panel. Mantén el rumbo firme.", "Vibración en el fuselaje: sujeta el rumbo, piloto."],
+    ["A panel has come loose. Hold your heading.", "Vibration in the hull: hold her steady, pilot."],
+  ),
+  engine: tr(
+    ["El motor pierde empuje. Apágalo y vuelve a encender.", "Fallo de motor: corta y reenciende."],
+    ["The engine is losing thrust. Cut it and light it again.", "Engine trouble: shut down and relight."],
+  ),
+  repaired: tr(
+    ["Avería resuelta. Buenos reflejos.", "Todo en verde otra vez. Seguimos."],
+    ["Problem solved. Good reflexes.", "All green again. Carry on."],
   ),
   success: tr(
     ["Misión cumplida. Control felicita a la tripulación.", "Objetivo alcanzado. Gran vuelo, piloto."],

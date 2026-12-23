@@ -1,9 +1,8 @@
 import Phaser from "phaser";
-import { MAX_Q_TOLERANCE, formatSpeed, getPatchTextureKey, getFlightOptions } from "../../data/rockets.js";
+import { MAX_Q_TOLERANCE, formatSpeed, getFlightOptions } from "../../data/rockets.js";
 import FlightPredictor, { getFuelPercent } from "../../systems/FlightPredictor.js";
 import { applySingleBurn, createSingleBurnRule } from "../../systems/SingleBurn.js";
-import { getMissionPhaseChip, getMissionStarChip } from "../../systems/MissionProgress.js";
-import { UI_FONT, formatSeconds } from "../../ui/theme.js";
+import { getMissionStarChip } from "../../systems/MissionProgress.js";
 import { FX_TEXTURES } from "./FlightSceneExhaust.js";
 import { getRingRadius, getRingVisibility, placeAlongClimb } from "./FlightMissionLayout.js";
 import { tr, formatDecimal } from "../../i18n.js";
@@ -13,14 +12,6 @@ const GOLD = 0xffd166;
 const HAZARD_GLOW = 0xff5a4a;
 // Fuel lost on each debris hit, as a share of a full tank.
 const HAZARD_FUEL_COST = 0.1;
-const CHIP_COLORS = {
-  title: "#ffd166",
-  info: "#f3f7fb",
-  muted: "#9eb4ca",
-  good: "#8ff5c4",
-  warn: "#ffd166",
-  bad: "#ff9b8a",
-};
 
 function distanceToSegment(point, from, to) {
   const dx = to.x - from.x;
@@ -38,8 +29,7 @@ function halfEllipse(along, across, from, to) {
 }
 
 // Everything a rocket's mission adds to a flight: rings and parts to pick up,
-// debris to avoid, the Max-Q and single-burn rules, and the tracker under the
-// HUD that shows how it is going.
+// debris to avoid and the Max-Q and single-burn rules.
 export const flightSceneMissionMethods = {
   createMission() {
     const challenge = this.rocketDef.challenge;
@@ -56,24 +46,18 @@ export const flightSceneMissionMethods = {
     if (challenge.hazards) {
       this.mission.hazards = this.createHazards(challenge.hazards);
     }
-    this.createMissionTracker();
   },
 
   getMissionWorldObjects() {
     return this.missionObjects;
   },
 
-  getMissionUiObjects() {
-    return [this.missionPatch, ...this.missionChips.map((chip) => chip.text)];
-  },
-
   // Spots along the perfect climb between two shares of its path length, nudged
   // to alternate sides so the pilot has to steer a little for each one.
-  // lift moves the spot from the rocket's base towards its nose: rings follow
-  // the line the middle of the rocket takes, which drifts off the base's line
-  // while the rocket is tilted.
-  placeAlongClimb(count, from, to, spread, lift = 0) {
-    return placeAlongClimb(this.climbPath, count, from, to, spread, lift);
+  // They sit on the line the middle of the rocket takes, which drifts off its
+  // base's line while it is tilted.
+  placeAlongClimb(count, from, to, spread) {
+    return placeAlongClimb(this.climbPath, count, from, to, spread, (sample) => this.getCraftSpan(sample).middle);
   },
 
   addMissionObject(object) {
@@ -86,7 +70,7 @@ export const flightSceneMissionMethods = {
   createRings(count) {
     const radius = getRingRadius(this.rocketHeight);
     const thickness = Math.max(0.65, radius * 0.075);
-    return this.placeAlongClimb(count, 0.12, 0.88, radius * 0.55, this.rocketHeight / 2).map((spot) => {
+    return this.placeAlongClimb(count, 0.12, 0.88, radius * 0.55).map((spot) => {
       const halves = [
         [Math.PI / 2, Math.PI * 1.5, 19.5],
         [-Math.PI / 2, Math.PI / 2, 21.5],
@@ -179,11 +163,11 @@ export const flightSceneMissionMethods = {
     const mission = this.mission;
     const rotation = this.rocket.rotation;
     const tail = { x: this.rocket.x, y: this.rocket.y };
-    const nose = {
-      x: tail.x + Math.sin(rotation) * this.rocketHeight,
-      y: tail.y - Math.cos(rotation) * this.rocketHeight,
-    };
-    const middle = { x: (tail.x + nose.x) / 2, y: (tail.y + nose.y) / 2 };
+    const along = (lift) => ({ x: tail.x + Math.sin(rotation) * lift, y: tail.y - Math.cos(rotation) * lift });
+    const span = this.getCraftSpan(state);
+    const nose = along(span.top);
+    const end = along(span.bottom);
+    const middle = along(span.middle);
 
     if (!this.finished) {
       mission.targets.forEach((target) => {
@@ -200,13 +184,13 @@ export const flightSceneMissionMethods = {
         const distance =
           target.kind === "rings"
             ? Math.hypot(middle.x - target.x, middle.y - target.y)
-            : distanceToSegment(target, tail, nose);
+            : distanceToSegment(target, end, nose);
         if (distance < target.radius) {
           this.collectTarget(target);
         }
       });
       mission.hazards.forEach((hazard) => {
-        if (!hazard.hit && distanceToSegment(hazard, tail, nose) < hazard.radius * 0.8 + this.rocketWidth * 0.3) {
+        if (!hazard.hit && distanceToSegment(hazard, end, nose) < hazard.radius * 0.8 + this.rocketWidth * 0.3) {
           this.hitHazard(hazard, state);
         }
       });
@@ -218,7 +202,6 @@ export const flightSceneMissionMethods = {
 
     mission.targets.forEach((target) => target.spin?.setRotation(target.spin.rotation + dt * 0.8));
     mission.hazards.forEach((hazard) => hazard.spin.setRotation(hazard.spin.rotation + dt * hazard.spinRate));
-    this.updateMissionTracker(state);
   },
 
   // Single-burn missions: each stage lights once on the way to orbit (the
@@ -307,158 +290,25 @@ export const flightSceneMissionMethods = {
     return null;
   },
 
-  createMissionTracker() {
-    const challenge = this.rocketDef.challenge;
-    const kinds = ["title", "phase", "star"];
-    if (challenge.targets) kinds.push("targets");
-    if (challenge.hazards) kinds.push("hazards");
-    if (challenge.maxQ) kinds.push("maxQ");
-    if (challenge.wind) kinds.push("wind");
-    if (challenge.singleBurn) kinds.push("singleBurn");
-    if (challenge.maxTime) kinds.push("time");
-    if (challenge.minFuel) kinds.push("fuel");
-
-    this.missionPatch = this.add.image(0, 0, getPatchTextureKey(this.rocketDef)).setScrollFactor(0).setDepth(41);
-    this.missionChips = kinds.map((kind) => ({
-      kind,
-      text: this.add
-        .text(0, 0, "", {
-          fontFamily: UI_FONT,
-          fontSize: "13px",
-          fontStyle: "bold",
-          color: CHIP_COLORS.info,
-          backgroundColor: "rgba(11,18,26,0.78)",
-          padding: { x: 10, y: 5 },
-        })
-        .setScrollFactor(0)
-        .setDepth(41),
-    }));
-  },
-
-  describeChip(kind, state) {
+  // The mission's own number for the HUD bar: { text, tone } or null.
+  getMissionCounter(state) {
     const challenge = this.rocketDef.challenge;
     const mission = this.mission;
-    switch (kind) {
-      case "title":
-        return [`${tr("MISIÓN", "MISSION")} · ${challenge.title}`, "title"];
-      case "phase":
-        return getMissionPhaseChip(state);
-      case "star":
-        return getMissionStarChip(challenge, state, mission, getFuelPercent(state, this.stats));
-      case "targets": {
-        const { kind: targetKind, count } = challenge.targets;
-        const label = targetKind === "rings" ? tr("◎ Anillos", "◎ Rings") : tr("✦ Piezas", "✦ Parts");
-        return [`${label} ${mission.targetsHit}/${count}`, mission.targetsHit >= count ? "good" : "info"];
-      }
-      case "hazards":
-        return [`${tr("Choques", "Hits")} ${mission.hazardsHit}`, mission.hazardsHit > 0 ? "bad" : "info"];
-      case "maxQ": {
-        const { from, to, speed } = challenge.maxQ;
-        const over = mission.maxQSpeed > speed + MAX_Q_TOLERANCE;
-        if (state.altitude < from) {
-          return [tr(`Max-Q de ${from} a ${to} km · máx. ${formatSpeed(speed)}`, `Max-Q ${from}–${to} km · max ${formatSpeed(speed)}`), "muted"];
-        }
-        if (state.altitude <= to && !over) {
-          const now = formatDecimal(state.speed);
-          return [`Max-Q ${now} / ${formatSpeed(speed)}`, state.speed > speed * 0.9 ? "warn" : "info"];
-        }
-        return over ? [`Max-Q ✖ ${formatSpeed(mission.maxQSpeed)}`, "bad"] : [tr("Max-Q superada ✓", "Max-Q cleared ✓"), "good"];
-      }
-      case "wind":
-        return Math.abs(state.windGust) > 0.3
-          ? [`${tr("Ráfaga", "Gust")} ${state.windGust > 0 ? "▶" : "◀"}`, "warn"]
-          : [tr("Viento fuerte", "Strong wind"), "muted"];
-      case "singleBurn":
-        if (!state.launched) {
-          return [tr("Un encendido por etapa", "One burn per stage"), "info"];
-        }
-        if (state.missionPhase > 0) {
-          return [tr("Ascenso cumplido", "Ascent complete"), "muted"];
-        }
-        if (mission.engineLocked) {
-          return [tr("Etapa apagada · separa", "Stage shut down · drop it"), "bad"];
-        }
-        // A fresh stage waits for the pilot: it only counts once it is lit.
-        return mission.burn.ignitedStage === state.stage || state.fuelRemaining <= 0.01
-          ? [tr("Motor encendido · no lo sueltes", "Engine lit · don't let go"), "warn"]
-          : [tr("Etapa nueva · enciende y no sueltes", "Fresh stage · light it and hold"), "info"];
-      case "time": {
-        const left = challenge.maxTime - state.time;
-        return [`⏱ ${formatSeconds(state.time)} / ${challenge.maxTime} s`, left <= 0 ? "bad" : left < 10 ? "warn" : "info"];
-      }
-      case "fuel": {
-        const percent = getFuelPercent(state, this.stats);
-        return [tr(`Combustible ${percent}% · mín. ${challenge.minFuel}%`, `Fuel ${percent}% · min ${challenge.minFuel}%`), percent < challenge.minFuel ? "bad" : "info"];
-      }
-      default:
-        return ["", "info"];
+    if (challenge.maxTime && (!challenge.targets || Math.floor(state.time / 3) % 2)) {
+      return `⏱ ${Math.max(0, Math.ceil(challenge.maxTime - state.time))} s`;
     }
+    if (challenge.targets) return `${challenge.targets.kind === "rings" ? "◎" : "✦"} ${mission.targetsHit}/${challenge.targets.count}`;
+    if (challenge.hazards) return `${tr("Choques", "Hits")} ${mission.hazardsHit}`;
+    if (challenge.maxQ && state.altitude >= challenge.maxQ.from - 5 && state.altitude <= challenge.maxQ.to) {
+      return `${formatDecimal(state.speed)}/${formatSpeed(challenge.maxQ.speed)}`;
+    }
+    if (challenge.wind && Math.abs(state.windGust) > 0.3) return `${tr("Ráfaga", "Gust")} ${state.windGust > 0 ? "▶" : "◀"}`;
+    return "";
   },
 
-  updateMissionTracker(state) {
-    let changed = false;
-    this.missionChips.forEach((chip) => {
-      const [text, tone] = this.describeChip(chip.kind, state);
-      if (chip.text.text !== text) {
-        chip.text.setText(text);
-        changed = true;
-      }
-      chip.text.setColor(CHIP_COLORS[tone]);
-    });
-    if (changed) {
-      this.layoutMissionTracker();
-    }
-  },
-
-  // A centred row under the HUD panel, the mission patch first, wrapping onto
-  // more rows on narrow screens. The camera keeps the rocket below it.
-  layoutMissionTracker() {
-    const hud = this.hud.panelBounds;
-    if (this.rocketDef.dynamics) {
-      // The flight-ring HUD tells the mission in its own bar.
-      [this.missionPatch, ...this.missionChips.map((chip) => chip.text)].forEach((node) => node.setVisible(false));
-      this.missionTrackerBottom = hud.y + hud.height;
-      return;
-    }
-    const { width } = this.scale;
-    const gap = 6;
-    const maxWidth = Math.min(width - 20, Math.max(hud.width, 600));
-    this.missionChips.forEach((chip) => chip.text.setWordWrapWidth(maxWidth - 20, true));
-    const chipHeight = this.missionChips[0].text.height;
-    const patchSize = chipHeight + 12;
-    this.missionPatch.setDisplaySize(patchSize, patchSize);
-    const items = [
-      { node: this.missionPatch, width: patchSize, height: patchSize },
-      ...this.missionChips.map((chip) => ({ node: chip.text, width: chip.text.width, height: chip.text.height })),
-    ];
-
-    const rows = [[]];
-    let rowWidth = 0;
-    items.forEach((item) => {
-      if (rows[rows.length - 1].length > 0 && rowWidth + gap + item.width > maxWidth) {
-        rows.push([]);
-        rowWidth = 0;
-      }
-      rowWidth += (rowWidth > 0 ? gap : 0) + item.width;
-      rows[rows.length - 1].push(item);
-    });
-
-    let y = hud.y + hud.height + 6;
-    rows.forEach((row) => {
-      const total = row.reduce((sum, item) => sum + item.width, 0) + gap * (row.length - 1);
-      const rowHeight = Math.max(...row.map((item) => item.height));
-      let x = (width - total) / 2;
-      row.forEach((item) => {
-        // The patch is centred on its spot; text chips hang from their top left.
-        if (item.node === this.missionPatch) {
-          item.node.setPosition(x + item.width / 2, y + rowHeight / 2);
-        } else {
-          item.node.setPosition(x, y + (rowHeight - item.height) / 2);
-        }
-        x += item.width + gap;
-      });
-      y += rowHeight + gap;
-    });
-    this.missionTrackerBottom = y - gap;
+  // "won", "lost" or "open", for the star next to it.
+  getStarState(state) {
+    const [, tone] = getMissionStarChip(this.rocketDef.challenge, state, this.mission, getFuelPercent(state, this.stats));
+    return tone === "good" ? "won" : tone === "bad" ? "lost" : "open";
   },
 };
